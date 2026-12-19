@@ -12,10 +12,15 @@ from check_generated_files import PROJECTS, run_check
 from common import SHA, git
 
 
+CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"
+
+
 def _generator_dockerfile():
     return (
         "FROM ubuntu:24.04@sha256:2cdbdced2e493da98397988c0b9d4da21e8d4e4294a9bda51ee17d2df95e246a\n"
-        "RUN rm -f /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list \\\n"
+        # The base image has no CA bundle; borrow the host's for this step only.
+        f"RUN --mount=type=secret,id=ca-certificates,target={CA_BUNDLE} \\\n"
+        "    rm -f /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list \\\n"
         " && printf '%s\\n' \\\n"
         "  'deb [check-valid-until=no] https://snapshot.ubuntu.com/ubuntu/20261219T000000Z noble main universe' \\\n"
         "  'deb [check-valid-until=no] https://snapshot.ubuntu.com/ubuntu/20261219T000000Z noble-updates main universe' \\\n"
@@ -103,7 +108,8 @@ def check_pinned_bindings(repo, skia, companion_base, companion_head, skia_head,
             sdk = Path(os.environ["DOTNET_ROOT"]).resolve()
             image = "skiasharp-review-generator"
             subprocess.run(
-                ["docker", "build", "--tag", image, "-"],
+                ["docker", "build", "--secret", f"id=ca-certificates,src={CA_BUNDLE}",
+                 "--tag", image, "-"],
                 input=_generator_dockerfile(),
                 text=True, check=True,
             )
