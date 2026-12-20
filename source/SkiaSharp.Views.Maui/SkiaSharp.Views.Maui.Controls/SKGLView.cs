@@ -37,7 +37,7 @@ namespace SkiaSharp.Views.Maui.Controls
 		/// <remarks />
 		public SKGLView()
 		{
-			var binding = BindingBase.Create(static (SKGLView view) => view.Window, source: this);
+			var binding = BindingBase.Create(static (SKGLView view) => view.Window, mode: BindingMode.OneWay, source: this);
 			SetBinding(ProxyWindowProperty, binding);
 		}
 
