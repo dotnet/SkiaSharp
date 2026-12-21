@@ -79,7 +79,8 @@ Follow the guide's sections 3–7. Order matters, because later steps evaluate t
 earlier ones:
 
 1. `global.json`, `scripts/azure-templates-variables.yml`, `source/SkiaSharp.Build.props`
-   (the window, TPVs, `MauiVersion`, minimum OS, `UsePreviewTFM`).
+   (the window, TPVs, `MauiVersion`, minimum OS, `UsePreviewTFM`). Move the
+   Arcade Maestro subscription to `.NET <new> Eng` (guide section 3).
 2. Platforms: Apple pools and Xcode, Android legs and sdkmanager IDs, Tizen,
    the Emscripten mapping (all four targets files plus the native WASM matrix and
    merge lists), Blazor TFM order.
@@ -111,7 +112,7 @@ debugging from scratch.
 A .NET bump touches every stage, so both pipelines must pass on the **final head**.
 
 - **Public** (`dnceng-public/public`, definition 345) runs on the PR. If the
-  `mono-SkiaSharp` check never appears, the pipeline's GitHub service connection
+  `dotnet-SkiaSharp` check never appears, the pipeline's GitHub service connection
   may be broken. Tell the maintainer; it is not a code problem.
 - **Internal** (`dnceng/internal`) has package (1642) and tests (1630). They
   only trigger on `main`/`release/*`, so queue them for the branch:
@@ -121,7 +122,7 @@ T=$(az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 
 SHA=$(git rev-parse HEAD); REF=refs/heads/<branch>
 # 1. Mirror the branch (the internal repo is not updated from GitHub PR branches)
 git -c http.extraheader="AUTHORIZATION: bearer $T" push \
-  https://dev.azure.com/dnceng/internal/_git/mono-SkiaSharp $SHA:$REF
+  https://dev.azure.com/dnceng/internal/_git/dotnet-SkiaSharp $SHA:$REF
 # 2. Package build; its completion triggers a tests run with the fresh packages
 curl -s -X POST -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
   "https://dev.azure.com/dnceng/internal/_apis/pipelines/1642/runs?api-version=7.1" \

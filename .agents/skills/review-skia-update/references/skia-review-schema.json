@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/mono/SkiaSharp/skia-review-schema.json",
+  "$id": "https://github.com/dotnet/SkiaSharp/skia-review-schema.json",
   "title": "Skia Update PR Review",
-  "description": "Structured review output for a Skia upstream merge PR in mono/skia.",
+  "description": "Structured review output for a Skia upstream merge PR in dotnet/skia.",
   "type": "object",
   "required": [
     "meta",
@@ -148,6 +148,14 @@
         "newRevision": {
           "type": "string",
           "description": "New revision (for changed)."
+        },
+        "upstreamRevision": {
+          "type": "string",
+          "description": "Revision pinned by upstream Skia DEPS, when upstream lists the dependency."
+        },
+        "matchesUpstream": {
+          "type": "boolean",
+          "description": "Whether an added dependency uses the upstream-pinned revision."
         }
       }
     },
@@ -188,7 +196,8 @@
         },
         "repo": {
           "type": "string",
-          "const": "mono/skia"
+          "enum": ["dotnet/skia", "mono/skia"],
+          "description": "Use dotnet/skia for new reviews. Pre-transfer cached reviews use mono/skia."
         },
         "upstreamBranch": {
           "type": "string",
@@ -211,7 +220,11 @@
           "properties": {
             "prHead": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
             "base": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
-            "upstream": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+            "upstream": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+            "companionHead": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+            "companionBase": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+            "oldUpstream": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+            "generator": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
           }
         }
       }
@@ -224,8 +237,7 @@
     "recommendations": {
       "type": "array",
       "items": { "type": "string" },
-      "minItems": 1,
-      "description": "Top-level actionable recommendations. What should the reviewer do next? E.g., 'Regenerate P/Invoke bindings', 'Verify SkBitmap.h change is intentional', 'Check that security dependency pins are preserved'."
+      "description": "Top-level actionable recommendations. May be empty when every section passes. E.g., 'Regenerate P/Invoke bindings', 'Verify SkBitmap.h change is intentional', 'Check that security dependency pins are preserved'."
     },
     "generatedFiles": {
       "type": "object",
@@ -309,7 +321,7 @@
     "riskAssessment": {
       "type": "string",
       "enum": ["LOW", "MEDIUM", "HIGH"],
-      "description": "HIGH=generated mismatch or upstream REVIEW_REQUIRED. MEDIUM=deps or interop REVIEW_REQUIRED. LOW=all PASS."
+      "description": "HIGH=generated mismatch or upstream REVIEW_REQUIRED. MEDIUM=deps or interop REVIEW_REQUIRED. LOW only when every section, including companionPr, is PASS; reviewers may escalate on evidence."
     },
     "companionPr": {
       "type": "object",
@@ -333,6 +345,11 @@
           "type": "array",
           "items": { "$ref": "#/$defs/sourceFile" },
           "description": "New files in the companion PR (new C# wrappers, new tests)."
+        },
+        "removed": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/sourceFile" },
+          "description": "Files deleted by the companion PR."
         },
         "changed": {
           "type": "array",
