@@ -111,7 +111,6 @@ jobs:
       needs.detection.outputs.detection_conclusion != 'failure'
     permissions:
       contents: read
-      actions: write
     steps:
       - name: Check out trusted publishing scripts
         uses: actions/checkout@v7.0.1
@@ -148,7 +147,8 @@ jobs:
       - name: Dispatch review for the published pair
         if: github.ref == 'refs/heads/main'
         env:
-          GH_TOKEN: ${{ github.token }}
+          # Not GITHUB_TOKEN: its runs never trigger Sync - Agentic Data to publish the report.
+          GH_TOKEN: ${{ secrets.SKIASHARP_AUTOBUMP_TOKEN }}
           SKIA_PR: ${{ steps.publish.outputs.skia_pr }}
           SKIASHARP_PR: ${{ steps.publish.outputs.skiasharp_pr }}
           SKIA_HEAD: ${{ steps.publish.outputs.skia_head }}

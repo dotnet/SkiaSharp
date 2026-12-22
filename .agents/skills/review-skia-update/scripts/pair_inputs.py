@@ -60,7 +60,7 @@ def describe(label, pr):
 
 
 def resolve_pair(repo_root, skia_root, skia_number, companion_number, milestone,
-                 skia_head, companion_head, *, local):
+                 skia_head, companion_head):
     """Return the verified revisions to review, or None when the requested heads are stale."""
     eprint("═══ Step 1 — Resolve the pair ═══")
     skia = public_pr("dotnet/skia", skia_number)
@@ -69,9 +69,9 @@ def resolve_pair(repo_root, skia_root, skia_number, companion_number, milestone,
     describe(f"dotnet/SkiaSharp#{companion_number}", companion)
     if (skia["headRefOid"], companion["headRefOid"]) != (skia_head, companion_head):
         return None
-    if not local and (skia["state"], companion["state"]) != ("OPEN", "OPEN"):
+    if (skia["state"], companion["state"]) != ("OPEN", "OPEN"):
         return None
-    if not local and (skia["isCrossRepository"] or companion["isCrossRepository"]
+    if (skia["isCrossRepository"] or companion["isCrossRepository"]
                       or skia["headRefName"] != companion["headRefName"]
                       or not SYNC_BRANCH.fullmatch(skia["headRefName"])):
         raise RuntimeError("Not a same-repository Skia sync pair")

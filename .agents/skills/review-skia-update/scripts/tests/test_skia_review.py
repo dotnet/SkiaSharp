@@ -7,11 +7,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from automated_review import SECTIONS, annotate, finalize, report_path
+from skia_review import SECTIONS, annotate, finalize, report_path
 
 
 class AutomatedReviewTests(unittest.TestCase):
-    def test_same_report_is_staged_for_ci_and_embedded_locally(self):
+    def test_finalize_checks_the_evidence_digest_and_writes_one_report(self):
         prose = {"summary": "The deterministic checks found no differences requiring review.",
                  "recommendations": []}
         shas = {key: character * 40 for key, character in zip(
@@ -42,17 +42,16 @@ class AutomatedReviewTests(unittest.TestCase):
             annotations.write_text(json.dumps(notes))
             digest = hashlib.sha256(evidence.read_bytes()).hexdigest()
             (root / "evidence.sha256").write_text(digest)
-            finalize(evidence, annotations, root / "artifact", digest)
-            finalize(evidence, annotations, root / "local")
+            finalize(evidence, annotations, root / "explicit", digest)
+            finalize(evidence, annotations, root / "recorded")
             pair = report_path(1234, shas["prHead"], shas["companionHead"])
-            self.assertEqual((root / "artifact" / pair).read_bytes(), (root / "local" / pair).read_bytes())
-            report = json.loads((root / "artifact" / pair).read_text())
+            self.assertEqual((root / "explicit" / pair).read_bytes(), (root / "recorded" / pair).read_bytes())
+            with self.assertRaisesRegex(ValueError, "changed after collection"):
+                finalize(evidence, annotations, root / "tampered", "0" * 64)
+            report = json.loads((root / "explicit" / pair).read_text())
             self.assertEqual([], report["generatedFiles"]["recommendations"])
             self.assertEqual(["Verify the new upstream pin."], report["companionPr"]["recommendations"])
-            self.assertFalse((root / "artifact" / pair.with_suffix(".html")).exists())
-            page = (root / "local" / pair.with_suffix(".html")).read_text()
-            self.assertIn("const DATA = ", page)
-            self.assertIn(shas["companionHead"], page)
+            self.assertEqual(["explicit", "recorded"], sorted(path.name for path in root.iterdir() if path.is_dir()))
 
     def test_annotations_cannot_replace_pinned_metadata_or_diff(self):
         prose = {"summary": "A review summary", "recommendations": ["Review the diff."]}

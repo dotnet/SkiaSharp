@@ -28,16 +28,16 @@ Both `meta.upstreamBranch` and `meta.oldUpstreamBranch` record the exact upstrea
 ref: either `main` or a milestone branch such as `chrome/m159`.
 New reports record `meta.shas.companionHead`, `companionBase`, `oldUpstream`, and
 `generator` in addition to the native change's `prHead`, `base`, and `upstream`.
-The shared finalizer fills these from prepared evidence, not from annotations.
+The finalizer fills these from prepared evidence, not from annotations.
 
 ## Scripts
 
-Run everything through `automated_review.py` (`prepare`, then `finalize`); the
+Run everything through `skia_review.py` (`prepare`, then `finalize`); the
 other modules are its building blocks and have no command line of their own.
 
 | Script | Role | Output |
 |--------|------|--------|
-| `automated_review.py` | Entry point: `sdk`, `prepare`, `finalize` | evidence, report, local HTML |
+| `skia_review.py` | Entry point: `prepare`, `finalize` | evidence, validated report |
 | `run_review.py` | Runs every check below for one pinned pair | `raw-results.json` |
 | `pair_inputs.py` | Verifies the PR pair, manifests, upstream commits and gitlink | `meta` |
 | `prepare_bindings.py` + `check_generated_files.py` | Regenerate P/Invokes with the trusted base generator | `generatedFiles` |
@@ -45,7 +45,7 @@ other modules are its building blocks and have no command line of their own.
 | `check_deps.py` | DEPS dependency changes | `depsAudit` |
 | `check_companion.py` | Companion PR file diffs (filtered) | `companionPr` |
 | `validate-skia-review.py` | Schema and consistency validation | exit code |
-| `render-skia-review.py` | Local self-contained HTML | `.html` |
+| `render-skia-review.py` | Self-contained HTML for one report | `.html` |
 | `common.py` | Shared git, PR and section helpers | — |
 
 Tests live in `scripts/tests/`; run them with

@@ -24,21 +24,19 @@ def parse_args(argv=None):
     parser.add_argument("--skia-head", required=True, help="pinned dotnet/skia head SHA")
     parser.add_argument("--skiasharp-head", required=True, help="pinned dotnet/SkiaSharp head SHA")
     parser.add_argument("--output-dir", required=True, type=Path)
-    parser.add_argument("--local", action="store_true",
-                        help="run the trusted generator on this host instead of a sandboxed container")
     args = parser.parse_args(argv)
     if not (SHA.fullmatch(args.skia_head) and SHA.fullmatch(args.skiasharp_head)):
         parser.error("pinned reviews require two full head SHAs")
     return args
 
 
-def run_checks(repo_root, skia_root, pair, output_dir, *, local):
+def run_checks(repo_root, skia_root, pair, output_dir):
     """Run every check; a failing check becomes an ERROR section instead of stopping the others."""
     shas = pair["shas"]
     checks = {
         "generatedFiles": ("Generated files", lambda: check_pinned_bindings(
             repo_root, skia_root, shas["companionBase"], shas["companionHead"], shas["prHead"],
-            output_dir, local=local)),
+            output_dir)),
         "sourceIntegrity": ("Source integrity", lambda: check_source.run_check(
             skia_root, shas["oldUpstream"], shas["upstream"], shas["base"], shas["prHead"], output_dir)),
         "depsAudit": ("DEPS audit", lambda: check_deps.run_check(
@@ -88,14 +86,14 @@ def main(argv=None):
     skia_root = repo_root / "externals" / "skia"
     preflight(repo_root, skia_root)
     pair = resolve_pair(repo_root, skia_root, args.skia_pr, args.skiasharp_pr, args.milestone,
-                        args.skia_head, args.skiasharp_head, local=args.local)
+                        args.skia_head, args.skiasharp_head)
     if pair is None:
         eprint("❌ The requested heads no longer identify an open PR pair; review the current heads instead.")
         return 1
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     eprint(f"   Output: {args.output_dir}")
-    results, errors = run_checks(repo_root, skia_root, pair, args.output_dir, local=args.local)
+    results, errors = run_checks(repo_root, skia_root, pair, args.output_dir)
     path = args.output_dir / "raw-results.json"
     report = raw_results(pair, (args.skia_pr, args.skiasharp_pr), results, args.output_dir)
     path.write_text(json.dumps(report, indent=2))

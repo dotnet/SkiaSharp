@@ -19,7 +19,7 @@ def run(source=None, deps=None):
                               return_value=passed), \
             mock.patch.object(run_review.check_companion, "run_check", return_value=passed), \
             mock.patch.object(run_review, "eprint"):
-        return run_review.run_checks(Path("."), Path("."), PAIR, Path("."), local=True)
+        return run_review.run_checks(Path("."), Path("."), PAIR, Path("."))
 
 
 class RunChecksTests(unittest.TestCase):
