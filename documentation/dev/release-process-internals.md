@@ -262,8 +262,10 @@ review. Its comment can appear before the dashboard report is published.
 Use the review workflow's `force` input only when intentionally regenerating a
 review for the same pair; it does not bypass the current-head check.
 
-Different pairs can be reviewed in parallel. `Sync - Agentic Data` serializes
-writes to `aw-data` and only advances the dashboard pointer for current heads.
+Different companion PRs can be reviewed in parallel. Runs for the same
+companion PR and ref use a queue; branch previews cannot displace `main` runs.
+`Sync - Agentic Data` serializes writes to `aw-data` and only advances the
+dashboard pointer for current heads.
 It verifies the triggering run attempt and downloads that attempt's artifact ID;
 manual replay URLs may include `/attempts/<number>`. New producers qualify
 artifact names with the run attempt so a queued persistence job cannot consume a
@@ -275,15 +277,15 @@ earlier producer job; it cannot publish or post a comment for that artifact.
 Replay the original attempt if it succeeded. Otherwise rerun all review jobs
 so the successful attempt produces its own report.
 
-The review agent writes the companion PR comment itself, following the
-instructions in `review-skia-sync.md`: the risk rating, a short summary, each check's
-result, and a link to the full report for that pair. It posts through the gh-aw
-`add-comment` safe output, so threat detection scans the comment before the
-`safe_outputs` job posts it. Each run edits the workflow's previous comment on that PR
-(`replace-older-comments`) instead of adding another. Reviews of the same
-companion PR run one at a time, so comments update in dispatch order. A run that
-starts before the PR's head moves still posts its comment, and the next run's
-comment replaces it.
+The review agent submits its summary and follow-up through the
+`deliver_skia_review` safe output for threat detection. After successful
+validation, upload, and detection, its delivery job builds the rating, check
+results, and revision link from that attempt's validated report. It checks both
+open PR heads immediately before creating or updating the bot's advisory
+comment, and reuses the legacy comment marker. A stale pair can still have a
+historical report, but cannot update the comment. Delivery errors are warnings
+and do not prevent report publication. If delivery failed and the pair is
+still current, dispatch a new `main` review with `force=true` to retry it.
 
 To run a review by hand, take both open PRs' current heads and the milestone:
 

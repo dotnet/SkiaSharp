@@ -63,10 +63,10 @@ jobs:
 # Branch runs are test runs: they review and preview the comment in the run summary,
 # but persist-aw-data only publishes main runs and staged comments are never posted.
 if: needs.pre_activation.outputs.skip == 'false'
-# One review per companion PR at a time, so comment updates land in dispatch order.
+# Serialize each companion PR within a ref without letting previews displace main runs.
 concurrency:
-  group: skia-review-${{ inputs.skiasharp_pr }}
-  cancel-in-progress: false
+  group: skia-review-${{ github.ref }}-${{ inputs.skiasharp_pr }}
+  queue: max
   job-discriminator: ${{ github.run_id }}
 permissions:
   actions: read
@@ -82,14 +82,63 @@ tools:
 network:
   allowed: []
 safe-outputs:
-  # The agent posts its review on the companion SkiaSharp PR, after threat detection.
-  # Later runs edit this workflow's previous comment on that PR instead of adding one.
-  add-comment:
-    max: 1
-    target: ${{ inputs.skiasharp_pr }}
-    replace-older-comments: true
-    staged: ${{ github.ref != 'refs/heads/main' }}
+  github-token: ${{ secrets.GITHUB_TOKEN }}
+  jobs:
+    deliver-skia-review:
+      description: "Submit the short summary and follow-up for the companion SkiaSharp PR review."
+      if: >-
+        github.repository == 'dotnet/SkiaSharp' &&
+        needs.agent.result == 'success' &&
+        needs.detection.outputs.detection_conclusion == 'success'
+      permissions:
+        contents: read
+        pull-requests: write
+      inputs:
+        summary:
+          description: "The brief, single-paragraph review summary, matching the annotations."
+          required: true
+          type: string
+        follow_up:
+          description: "Up to five maintainer actions, one per line without bullet markers; empty if none."
+          required: true
+          type: string
+      outputs:
+        status: ${{ steps.deliver.outputs.status || 'failure' }}
+      steps:
+        - name: Check out the trusted review publisher
+          uses: actions/checkout@v7.0.1
+          continue-on-error: true
+          id: checkout
+          with:
+            sparse-checkout: .agents/skills/review-skia-update/scripts
+            persist-credentials: false
+        - name: Download this attempt's validated report
+          if: steps.checkout.outcome == 'success'
+          uses: actions/download-artifact@v8.0.2
+          continue-on-error: true
+          id: report
+          with:
+            name: aw-data-${{ github.run_attempt }}
+            path: ${{ runner.temp }}/skia-review-report
+        - name: Deliver or preview the advisory comment
+          if: steps.report.outcome == 'success'
+          continue-on-error: true
+          id: deliver
+          env:
+            GH_TOKEN: ${{ github.token }}
+            SKIA_PR: ${{ inputs.skia_pr }}
+            SKIASHARP_PR: ${{ inputs.skiasharp_pr }}
+            SKIA_HEAD: ${{ inputs.skia_head }}
+            SKIASHARP_HEAD: ${{ inputs.skiasharp_head }}
+          run: |
+            python3 .agents/skills/review-skia-update/scripts/deliver_review.py \
+              "$RUNNER_TEMP/skia-review-report/skia-sync" "$GH_AW_AGENT_OUTPUT" \
+              "$SKIA_PR" "$SKIASHARP_PR" "$SKIA_HEAD" "$SKIASHARP_HEAD"
+        - name: Surface delivery failure without blocking report publication
+          if: steps.deliver.outcome != 'success'
+          run: echo "::warning::The advisory comment could not be delivered. The validated report can still be published."
   create-issue: false
+  report-failed-jobs: false
   report-failure-as-issue: false
   noop:
     report-as-issue: false
@@ -168,45 +217,5 @@ post-steps:
 
 Follow the automated review instructions in `review-skia-update`. Use the prepared
 evidence to write the review annotations; a trusted post-step validates them and
-produces the report. Never approve, merge, or modify a PR.
-
-## Post the review comment
-
-After writing the annotations, call `add_comment` once with the review for the
-companion SkiaSharp PR. The workflow fixes the target PR and replaces its
-previous review comment, so do not pass a PR number or comment ID. Readers are
-maintainers deciding whether to merge the sync, so lead with what they must look at.
-
-Use this shape, with values from `raw-results.json` and your annotations:
-
-```markdown
-### Skia sync review: <riskAssessment> risk
-
-Reviewed dotnet/skia `<meta.shas.prHead, first 10>` with SkiaSharp `<meta.shas.companionHead, first 10>`.
-
-<2–5 sentences: what this sync changes and what the checks found.>
-
-| Check | Result |
-|---|---|
-| Generated files | <generatedFiles.status> |
-| Upstream integrity | <upstreamIntegrity.status> |
-| Interop integrity | <interopIntegrity.status> |
-| DEPS | <depsAudit.status> |
-| Companion PR | <companionPr.status> |
-
-<For checks that are not PASS: up to 5 bullets stating what the maintainer should verify or decide, and why.>
-
-[Open the full review](https://dotnet.github.io/SkiaSharp/skia-sync/report.html?pr=<meta.skiaPrNumber>&skia=<meta.shas.prHead>&skiasharp=<meta.shas.companionHead>)
-(it may take a minute to publish). Advisory only; this does not approve either PR.
-```
-
-Show statuses as `✅ Pass`, `🔍 Review required`, or `❌ Fail`, matching the
-evidence exactly. The overall risk rating does not clear a flagged check.
-When the companion findings are only the expected submodule pin and
-`cgmanifest.json` hashes, ask the maintainer to confirm both match the reviewed
-revisions. Describe the action once, in the follow-up bullets; do not say no
-human review is needed while a check is flagged.
-
-Use only the report link above; no other URLs, `@` mentions, or
-`#123` references. Write plain prose: no HTML and no headings above `###`. Keep
-the comment under 3,000 characters.
+produces the report. Submit the skill's comment prose once using `deliver_skia_review`.
+Never approve, merge, or modify a PR.

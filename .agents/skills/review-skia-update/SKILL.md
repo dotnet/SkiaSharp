@@ -39,8 +39,20 @@ Write `/tmp/gh-aw/agent/skia-review-annotations.json` in CI:
   Under each section, represent the `added`, `removed`, and `changed` groups as
   objects keyed by exact `path` (or `name` for dependencies). Omit empty groups.
 
-Do not copy or edit SHA metadata, statuses, paths, or diffs. The workflow
-finalizes the report from your annotations.
+Do not copy or edit SHA metadata, statuses, paths, or diffs. The finalizer
+assembles the report from the evidence and your annotations.
+
+For the advisory comment, reuse the exact root `summary` from the annotations:
+one short paragraph (2–5 sentences) explaining what changed and what the checks
+found. Add up to five follow-up actions for maintainers, one per line without
+bullet markers. If a check is flagged, say what to verify or decide and why.
+When the companion findings are only the expected submodule pin and
+`cgmanifest.json` hashes, ask the maintainer to confirm those match the reviewed
+revisions. Describe each action only once. Use plain prose with optional inline
+code, no headings, HTML, URLs, mentions, or issue references. Where a delivery
+tool is provided, submit this prose once (`summary` and `follow_up`, the latter
+empty when there are no actions). The publisher adds the rating, check results,
+reviewed SHAs, and report link from the validated report.
 
 ## Run locally when CI is unavailable
 
