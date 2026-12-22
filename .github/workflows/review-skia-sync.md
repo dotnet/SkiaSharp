@@ -31,7 +31,6 @@ on:
         required: false
         type: boolean
         default: false
-  bots: [github-actions]
   report-blocked-version: false
   # Pre-activation gate: a stale, already published, or already uploaded pair skips
   # the agent job, so every agent run yields exactly one report for persist-aw-data.

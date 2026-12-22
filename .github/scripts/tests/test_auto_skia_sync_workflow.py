@@ -79,14 +79,15 @@ class AutoSkiaSyncWorkflowTests(unittest.TestCase):
                 )
                 self.assertNotIn("github.event.inputs.base_branch", workflow)
 
-    def test_publication_preserves_history_and_isolates_the_write_token(self):
+    def test_publication_preserves_history_and_dispatches_a_publishable_review(self):
         lines = WORKFLOW.read_text(encoding="utf-8").splitlines()
         workflow = yaml.safe_load("\n".join(lines[1:lines.index("---", 1)]))
         publisher = workflow["jobs"]["publish-sync"]
         steps = publisher["steps"]
         self.assertEqual("${{ secrets.SKIASHARP_AUTOBUMP_TOKEN }}", steps[-2]["env"]["GH_TOKEN"])
-        self.assertEqual("${{ github.token }}", steps[-1]["env"]["GH_TOKEN"])
-        self.assertEqual("write", publisher["permissions"]["actions"])
+        # GITHUB_TOKEN-dispatched reviews never trigger Sync - Agentic Data.
+        self.assertEqual("${{ secrets.SKIASHARP_AUTOBUMP_TOKEN }}", steps[-1]["env"]["GH_TOKEN"])
+        self.assertEqual({"contents": "read"}, publisher["permissions"])
         self.assertIn("review-skia-sync.lock.yml", steps[-1]["run"])
         self.assertEqual("${{ github.sha }}", steps[0]["with"]["ref"])
         self.assertFalse(steps[0]["with"]["persist-credentials"])
