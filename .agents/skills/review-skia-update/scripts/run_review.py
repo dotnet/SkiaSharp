@@ -24,8 +24,6 @@ def parse_args(argv=None):
     parser.add_argument("--skia-head", required=True, help="pinned dotnet/skia head SHA")
     parser.add_argument("--skiasharp-head", required=True, help="pinned dotnet/SkiaSharp head SHA")
     parser.add_argument("--output-dir", required=True, type=Path)
-    parser.add_argument("--local", action="store_true",
-                        help="local review: relax the CI-only open-PR and published-review checks")
     args = parser.parse_args(argv)
     if not (SHA.fullmatch(args.skia_head) and SHA.fullmatch(args.skiasharp_head)):
         parser.error("pinned reviews require two full head SHAs")
@@ -88,7 +86,7 @@ def main(argv=None):
     skia_root = repo_root / "externals" / "skia"
     preflight(repo_root, skia_root)
     pair = resolve_pair(repo_root, skia_root, args.skia_pr, args.skiasharp_pr, args.milestone,
-                        args.skia_head, args.skiasharp_head, local=args.local)
+                        args.skia_head, args.skiasharp_head)
     if pair is None:
         eprint("❌ The requested heads no longer identify an open PR pair; review the current heads instead.")
         return 1

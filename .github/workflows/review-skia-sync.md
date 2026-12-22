@@ -39,7 +39,9 @@ on:
     - name: Check out the review gate
       uses: actions/checkout@v7.0.1
       with:
-        sparse-checkout: .agents/skills/review-skia-update/scripts
+        sparse-checkout: |
+          .agents/skills/review-skia-update/scripts
+          .github/scripts
         persist-credentials: false
     - name: Check whether the pair still needs a review
       id: gate
@@ -53,7 +55,7 @@ on:
       run: |
         FORCE_FLAG=""
         if [ "$FORCE" = "true" ]; then FORCE_FLAG="--force"; fi
-        python3 .agents/skills/review-skia-update/scripts/automated_review.py gate \
+        python3 .github/scripts/skia_sync_review.py gate \
           "$SKIA_PR" "$SKIASHARP_PR" "$SKIA_HEAD" "$SKIASHARP_HEAD" $FORCE_FLAG
 jobs:
   pre-activation:
@@ -113,7 +115,7 @@ steps:
     env:
       GH_TOKEN: ${{ github.token }}
       SKIASHARP_PR: ${{ inputs.skiasharp_pr }}
-    run: python3 .agents/skills/review-skia-update/scripts/automated_review.py sdk "$SKIASHARP_PR"
+    run: python3 .github/scripts/skia_sync_review.py sdk "$SKIASHARP_PR"
   - name: Set up trusted .NET SDK
     uses: actions/setup-dotnet@v6.0.0
     with:
@@ -129,9 +131,11 @@ steps:
       MILESTONE: ${{ inputs.milestone }}
     run: |
       cp -a .agents/skills/review-skia-update "$RUNNER_TEMP/trusted-skia-review"
-      python3 .agents/skills/review-skia-update/scripts/automated_review.py prepare \
-        /tmp/gh-aw/agent/skia-review-evidence \
-        "$SKIA_PR" "$SKIASHARP_PR" "$SKIA_HEAD" "$SKIASHARP_HEAD" "$MILESTONE"
+      EVIDENCE=/tmp/gh-aw/agent/skia-review-evidence
+      python3 .agents/skills/review-skia-update/scripts/skia_review.py prepare \
+        "$EVIDENCE" "$SKIA_PR" "$SKIASHARP_PR" "$SKIA_HEAD" "$SKIASHARP_HEAD" "$MILESTONE"
+      # Record the digest outside the agent's reach; finalize rejects changed evidence.
+      echo "digest=$(sha256sum "$EVIDENCE/raw-results.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
   - name: Keep preparation diagnostics
     if: failure() && steps.evidence.outcome == 'failure'
     uses: actions/upload-artifact@v7.0.2
@@ -150,10 +154,10 @@ post-steps:
     run: |
       # Stage outside the agent's mounts; no agent-written files go directly into this artifact.
       REPORT_ROOT=$(mktemp -d "$RUNNER_TEMP/skia-review-data.XXXXXX")
-      python3 "$RUNNER_TEMP/trusted-skia-review/scripts/automated_review.py" finalize \
+      python3 "$RUNNER_TEMP/trusted-skia-review/scripts/skia_review.py" finalize \
         /tmp/gh-aw/agent/skia-review-evidence/raw-results.json \
-        /tmp/gh-aw/agent/skia-review-annotations.json \
-        "$REPORT_ROOT/skia-sync" "$EVIDENCE_DIGEST"
+        /tmp/gh-aw/agent/skia-review-evidence/annotations.json \
+        "$REPORT_ROOT/skia-sync" --digest "$EVIDENCE_DIGEST"
       echo "path=$REPORT_ROOT" >> "$GITHUB_OUTPUT"
   - name: Upload aw-data artifact
     uses: actions/upload-artifact@v7.0.2
@@ -165,7 +169,45 @@ post-steps:
 
 # Sync - Skia Review
 
-Follow the automated review instructions in `review-skia-update`. Use the prepared
-evidence to write the review annotations; a trusted post-step validates them and
-produces the report. Post the skill's review comment once using `add_comment`.
-Never approve, merge, or modify a PR.
+Review this Skia sync with the `review-skia-update` skill. Its evidence is already
+prepared in `/tmp/gh-aw/agent/skia-review-evidence`, so skip preparation: start at
+**Review the evidence** and write `annotations.json` there. Do not finalize; a
+trusted post-step validates your annotations and produces the report. Never
+approve, merge, or modify a PR.
+
+## Post the review comment
+
+After writing the annotations, post this comment once with `add_comment`. The
+workflow targets the companion SkiaSharp PR and replaces its previous review
+comment, so do not pass a PR number or comment ID.
+Readers are maintainers deciding whether to merge the sync, so lead with what
+they must look at. Use values from `raw-results.json` and your annotations:
+
+```markdown
+### Skia sync review: <riskAssessment> risk
+
+Reviewed dotnet/skia `<meta.shas.prHead, first 10>` with SkiaSharp `<meta.shas.companionHead, first 10>`.
+
+<The root annotation summary: 2–5 sentences on what this sync changes and what the checks found.>
+
+| Check | Result |
+|---|---|
+| Generated files | <generatedFiles.status> |
+| Upstream integrity | <upstreamIntegrity.status> |
+| Interop integrity | <interopIntegrity.status> |
+| DEPS | <depsAudit.status> |
+| Companion PR | <companionPr.status> |
+
+<For checks that are not PASS: up to 5 bullets stating what the maintainer should verify or decide, and why.>
+
+[Open the full review](https://dotnet.github.io/SkiaSharp/skia-sync/report.html?pr=<meta.skiaPrNumber>&skia=<meta.shas.prHead>&skiasharp=<meta.shas.companionHead>)
+(it may take a minute to publish). Advisory only; this does not approve either PR.
+```
+
+Show statuses as `✅ Pass`, `🔍 Review required`, or `❌ Fail`, matching the
+evidence exactly. The overall risk rating does not clear a flagged check. When
+the companion findings are only the expected submodule pin and `cgmanifest.json`
+hashes, ask the maintainer to confirm both match the reviewed revisions.
+Describe each action once, in the bullets. Use only the report link above; no
+other URLs, `@` mentions, or `#123` references, and no headings above `###`.
+Keep the comment under 3,000 characters.
