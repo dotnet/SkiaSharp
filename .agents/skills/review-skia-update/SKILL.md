@@ -42,25 +42,48 @@ Write `/tmp/gh-aw/agent/skia-review-annotations.json` in CI:
 Do not copy or edit SHA metadata, statuses, paths, or diffs. The finalizer
 assembles the report from the evidence and your annotations.
 
-For the advisory comment, reuse the exact root `summary` from the annotations:
-one short paragraph (2–5 sentences) explaining what changed and what the checks
-found. Add up to five follow-up actions for maintainers, one per line without
-bullet markers. If a check is flagged, say what to verify or decide and why.
-When the companion findings are only the expected submodule pin and
-`cgmanifest.json` hashes, ask the maintainer to confirm those match the reviewed
-revisions. Describe each action only once. Use plain prose with optional inline
-code, no headings, HTML, URLs, mentions, or issue references. Where a delivery
-tool is provided, submit this prose once (`summary` and `follow_up`, the latter
-empty when there are no actions). The publisher adds the rating, check results,
-reviewed SHAs, and report link from the validated report.
+## Write the review comment
+
+In CI, post this comment once with `add_comment`; the workflow targets the
+companion SkiaSharp PR and replaces the previous review comment, so do not pass a
+PR number or comment ID. Locally, there is no comment; the report is enough.
+Readers are maintainers deciding whether to merge the sync, so lead with what
+they must look at. Use values from `raw-results.json` and your annotations:
+
+```markdown
+### Skia sync review: <riskAssessment> risk
+
+Reviewed dotnet/skia `<meta.shas.prHead, first 10>` with SkiaSharp `<meta.shas.companionHead, first 10>`.
+
+<The root annotation summary: 2–5 sentences on what this sync changes and what the checks found.>
+
+| Check | Result |
+|---|---|
+| Generated files | <generatedFiles.status> |
+| Upstream integrity | <upstreamIntegrity.status> |
+| Interop integrity | <interopIntegrity.status> |
+| DEPS | <depsAudit.status> |
+| Companion PR | <companionPr.status> |
+
+<For checks that are not PASS: up to 5 bullets stating what the maintainer should verify or decide, and why.>
+
+[Open the full review](https://dotnet.github.io/SkiaSharp/skia-sync/report.html?pr=<meta.skiaPrNumber>&skia=<meta.shas.prHead>&skiasharp=<meta.shas.companionHead>)
+(it may take a minute to publish). Advisory only; this does not approve either PR.
+```
+
+Show statuses as `✅ Pass`, `🔍 Review required`, or `❌ Fail`, matching the
+evidence exactly. The overall risk rating does not clear a flagged check. When
+the companion findings are only the expected submodule pin and `cgmanifest.json`
+hashes, ask the maintainer to confirm both match the reviewed revisions.
+Describe each action once, in the bullets. Use only the report link above; no
+other URLs, `@` mentions, or `#123` references, and no headings above `###`.
+Keep the comment under 3,000 characters.
 
 ## Run locally when CI is unavailable
 
 Use the local fallback only if there is no usable or in-progress CI review for
 the current heads and CI cannot be dispatched. Use a clean trusted SkiaSharp
-checkout, Python 3.12+, and `jsonschema`. CI's Python 3.13 Linux environment
-installs its validation dependencies from the hash-pinned
-`scripts/requirements.txt`. Resolve the inputs exactly:
+checkout, Python 3.12+, and `jsonschema`. Resolve the inputs exactly:
 
 ```bash
 SKIA_HEAD=$(gh pr view SKIA_PR -R dotnet/skia --json headRefOid -q .headRefOid)

@@ -82,61 +82,14 @@ tools:
 network:
   allowed: []
 safe-outputs:
+  # The agent posts the skill's review comment on the companion SkiaSharp PR after
+  # threat detection. Later runs replace this workflow's previous comment.
   github-token: ${{ secrets.GITHUB_TOKEN }}
-  jobs:
-    deliver-skia-review:
-      description: "Submit the short summary and follow-up for the companion SkiaSharp PR review."
-      if: >-
-        github.repository == 'dotnet/SkiaSharp' &&
-        needs.agent.result == 'success' &&
-        needs.detection.outputs.detection_conclusion == 'success'
-      permissions:
-        contents: read
-        pull-requests: write
-      inputs:
-        summary:
-          description: "The brief, single-paragraph review summary, matching the annotations."
-          required: true
-          type: string
-        follow_up:
-          description: "Up to five maintainer actions, one per line without bullet markers; empty if none."
-          required: true
-          type: string
-      outputs:
-        status: ${{ steps.deliver.outputs.status || 'failure' }}
-      steps:
-        - name: Check out the trusted review publisher
-          uses: actions/checkout@v7.0.1
-          continue-on-error: true
-          id: checkout
-          with:
-            sparse-checkout: .agents/skills/review-skia-update/scripts
-            persist-credentials: false
-        - name: Download this attempt's validated report
-          if: steps.checkout.outcome == 'success'
-          uses: actions/download-artifact@v8.0.2
-          continue-on-error: true
-          id: report
-          with:
-            name: aw-data-${{ github.run_attempt }}
-            path: ${{ runner.temp }}/skia-review-report
-        - name: Deliver or preview the advisory comment
-          if: steps.report.outcome == 'success'
-          continue-on-error: true
-          id: deliver
-          env:
-            GH_TOKEN: ${{ github.token }}
-            SKIA_PR: ${{ inputs.skia_pr }}
-            SKIASHARP_PR: ${{ inputs.skiasharp_pr }}
-            SKIA_HEAD: ${{ inputs.skia_head }}
-            SKIASHARP_HEAD: ${{ inputs.skiasharp_head }}
-          run: |
-            python3 .agents/skills/review-skia-update/scripts/deliver_review.py \
-              "$RUNNER_TEMP/skia-review-report/skia-sync" "$GH_AW_AGENT_OUTPUT" \
-              "$SKIA_PR" "$SKIASHARP_PR" "$SKIA_HEAD" "$SKIASHARP_HEAD"
-        - name: Surface delivery failure without blocking report publication
-          if: steps.deliver.outcome != 'success'
-          run: echo "::warning::The advisory comment could not be delivered. The validated report can still be published."
+  add-comment:
+    max: 1
+    target: ${{ inputs.skiasharp_pr }}
+    replace-older-comments: true
+    staged: ${{ github.ref != 'refs/heads/main' }}
   create-issue: false
   report-failed-jobs: false
   report-failure-as-issue: false
@@ -189,9 +142,7 @@ steps:
       if-no-files-found: ignore
 pre-agent-steps:
   - name: Install report validation dependency
-    run: >-
-      python3 -m pip install --require-hashes --only-binary=:all:
-      --requirement .agents/skills/review-skia-update/scripts/requirements.txt
+    run: python3 -m pip install jsonschema
 post-steps:
   - name: Validate and stage the skill's report
     id: reviewed-data
@@ -217,5 +168,5 @@ post-steps:
 
 Follow the automated review instructions in `review-skia-update`. Use the prepared
 evidence to write the review annotations; a trusted post-step validates them and
-produces the report. Submit the skill's comment prose once using `deliver_skia_review`.
+produces the report. Post the skill's review comment once using `add_comment`.
 Never approve, merge, or modify a PR.

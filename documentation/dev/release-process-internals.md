@@ -277,15 +277,13 @@ earlier producer job; it cannot publish or post a comment for that artifact.
 Replay the original attempt if it succeeded. Otherwise rerun all review jobs
 so the successful attempt produces its own report.
 
-The review agent submits its summary and follow-up through the
-`deliver_skia_review` safe output for threat detection. After successful
-validation, upload, and detection, its delivery job builds the rating, check
-results, and revision link from that attempt's validated report. It checks both
-open PR heads immediately before creating or updating the bot's advisory
-comment, and reuses the legacy comment marker. A stale pair can still have a
-historical report, but cannot update the comment. Delivery errors are warnings
-and do not prevent report publication. If delivery failed and the pair is
-still current, dispatch a new `main` review with `force=true` to retry it.
+The review agent writes the advisory comment described in the
+`review-skia-update` skill and posts it on the companion SkiaSharp PR with the
+built-in `add_comment` safe output, after threat detection. Each run replaces
+the workflow's previous comment on that PR. The comment is independent of report
+publication: if the trusted finalize step rejects the annotations, the comment
+can still appear while no report is published, and its report link stays empty.
+Dispatch a new `main` review with `force=true` to regenerate both.
 
 To run a review by hand, take both open PRs' current heads and the milestone:
 
