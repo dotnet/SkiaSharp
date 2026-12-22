@@ -19,7 +19,7 @@ namespace SkiaSharp.Views.Gtk4.Tests
 
 		[Fact]
 		[SupportedOSPlatform("linux")]
-		public void InitialStateDoesNotRequireGlContext()
+		public void InitialStateDoesNotRequireGlContextLegacy()
 		{
 			if (!OperatingSystem.IsLinux())
 				Assert.Skip("GTK4 widget tests require a Linux GTK display; macOS GUI must run on the application main thread.");
@@ -27,6 +27,29 @@ namespace SkiaSharp.Views.Gtk4.Tests
 			SKDrawingAreaTest.InitGtk();
 
 			using var view = new SKGLArea();
+			Assert.Equal(SKSize.Empty, view.CanvasSize);
+			Assert.Null(view.GRContext);
+			Assert.False(view.IgnorePixelScaling);
+			Assert.False(view.EnableRenderLoop);
+			Assert.False(view.GetAutoRender());
+			Assert.True(view.GetHasStencilBuffer());
+
+			view.EnableRenderLoop = true;
+			Assert.True(view.EnableRenderLoop);
+			view.EnableRenderLoop = false;
+			Assert.Null(view.GRContext);
+		}
+		
+		[Fact]
+		[SupportedOSPlatform("linux")]
+		public void InitialStateDoesNotRequireGlContext()
+		{
+			if (!OperatingSystem.IsLinux())
+				Assert.Skip("GTK4 widget tests require a Linux GTK display; macOS GUI must run on the application main thread.");
+
+			SKDrawingAreaTest.InitGtk();
+
+			using var view = SKGLArea.New();
 			Assert.Equal(SKSize.Empty, view.CanvasSize);
 			Assert.Null(view.GRContext);
 			Assert.False(view.IgnorePixelScaling);

@@ -32,7 +32,7 @@ namespace SkiaSharp.Views.Gtk4.Tests
 		}
 
 		[Fact]
-		public void CanCreateDrawingArea()
+		public void CanCreateDrawingAreaLegacy()
 		{
 			InitGtk();
 
@@ -41,11 +41,43 @@ namespace SkiaSharp.Views.Gtk4.Tests
 		}
 
 		[Fact]
-		public void InitialCanvasSizeIsEmpty()
+		public void InitialCanvasSizeIsEmptyLegacy()
 		{
 			InitGtk();
 
 			using var area = new SKDrawingArea();
+			Assert.Equal(SKSize.Empty, area.CanvasSize);
+			Assert.False(area.IgnorePixelScaling);
+		}
+
+		[Fact]
+		public void PaintSurfaceEventCanBeSubscribedLegacy()
+		{
+			InitGtk();
+
+			var eventRaised = false;
+			using var area = new SKDrawingArea();
+			area.PaintSurface += (sender, e) => eventRaised = true;
+
+			// Event won't be raised without a display, but we verify subscription works
+			Assert.False(eventRaised);
+		}
+		
+		[Fact]
+		public void CanCreateDrawingArea()
+		{
+			InitGtk();
+
+			using var area = SKDrawingArea.New();
+			Assert.NotNull(area);
+		}
+
+		[Fact]
+		public void InitialCanvasSizeIsEmpty()
+		{
+			InitGtk();
+
+			using var area = SKDrawingArea.New();
 			Assert.Equal(SKSize.Empty, area.CanvasSize);
 			Assert.False(area.IgnorePixelScaling);
 		}
@@ -56,7 +88,7 @@ namespace SkiaSharp.Views.Gtk4.Tests
 			InitGtk();
 
 			var eventRaised = false;
-			using var area = new SKDrawingArea();
+			using var area = SKDrawingArea.New();
 			area.PaintSurface += (sender, e) => eventRaised = true;
 
 			// Event won't be raised without a display, but we verify subscription works
