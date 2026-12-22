@@ -8,6 +8,7 @@ namespace SkiaSharp.Views.Android.Tests;
 public class SKGLTextureViewRendererTests : AndroidTests
 {
 	private const int Size = 128;
+	private const int MaxGLName = 1024;
 
 	[Fact]
 	public void Issue_6098_SurfaceDestroyedDeletesGLObjects()
@@ -90,10 +91,10 @@ public class SKGLTextureViewRendererTests : AndroidTests
 	private static int CountGLObjects()
 	{
 		// GL has no way to enumerate names, but drivers hand them out from small numbers up.
-		const int maxName = 1024;
+		AssertNewNamesAreScanned();
 
 		var count = 0;
-		for (var name = 1; name <= maxName; name++)
+		for (var name = 1; name <= MaxGLName; name++)
 		{
 			if (GLES20.GlIsBuffer(name))
 				count++;
@@ -109,6 +110,27 @@ public class SKGLTextureViewRendererTests : AndroidTests
 				count++;
 		}
 		return count;
+	}
+
+	// Fails, instead of missing objects, on a driver whose names go beyond the scanned range.
+	private static void AssertNewNamesAreScanned()
+	{
+		var names = new int[6];
+		GLES20.GlGenBuffers(1, names, 0);
+		GLES20.GlGenTextures(1, names, 1);
+		GLES20.GlGenFramebuffers(1, names, 2);
+		GLES20.GlGenRenderbuffers(1, names, 3);
+		names[4] = GLES20.GlCreateProgram();
+		names[5] = GLES20.GlCreateShader(GLES20.GlVertexShader);
+
+		GLES20.GlDeleteBuffers(1, names, 0);
+		GLES20.GlDeleteTextures(1, names, 1);
+		GLES20.GlDeleteFramebuffers(1, names, 2);
+		GLES20.GlDeleteRenderbuffers(1, names, 3);
+		GLES20.GlDeleteProgram(names[4]);
+		GLES20.GlDeleteShader(names[5]);
+
+		Assert.All(names, name => Assert.InRange(name, 1, MaxGLName));
 	}
 
 	private static SKColor ReadPixel()
