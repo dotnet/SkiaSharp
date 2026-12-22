@@ -4,6 +4,7 @@ using Android.Opengl;
 using Javax.Microedition.Khronos.Opengles;
 
 using EGLConfig = Javax.Microedition.Khronos.Egl.EGLConfig;
+using EGLContext = Android.Opengl.EGLContext;
 
 namespace SkiaSharp.Views.Android
 {
@@ -22,6 +23,7 @@ namespace SkiaSharp.Views.Android
 		private const GRSurfaceOrigin surfaceOrigin = GRSurfaceOrigin.BottomLeft;
 
 		private GRContext context;
+		private EGLContext eglContext;
 		private GRGlFramebufferInfo glInfo;
 		private GRBackendRenderTarget renderTarget;
 		private SKSurface surface;
@@ -59,6 +61,7 @@ namespace SkiaSharp.Views.Android
 			{
 				var glInterface = GRGlInterface.Create();
 				context = GRContext.CreateGl(glInterface);
+				eglContext = EGL14.EglGetCurrentContext();
 			}
 
 			// manage the drawing surface
@@ -133,6 +136,12 @@ namespace SkiaSharp.Views.Android
 		/// <remarks />
 		public void OnSurfaceDestroyed()
 		{
+			// Disposing the GRContext only abandons its GL objects, and not every driver frees them
+			// with the EGL context. This is the last point where that context is current, so delete
+			// them now.
+			if (context != null && IsContextUsable())
+				context.AbandonContext(releaseResources: true);
+
 			FreeContext();
 		}
 
@@ -148,6 +157,21 @@ namespace SkiaSharp.Views.Android
 			base.Dispose(disposing);
 		}
 
+		// Whether the EGL context that owns the GL objects is current on this thread and not lost.
+		private bool IsContextUsable()
+		{
+			var current = EGL14.EglGetCurrentContext();
+			if (current == null || current.Equals(EGL14.EglNoContext) || !current.Equals(eglContext))
+				return false;
+
+			// Making the same context current again changes nothing, but fails if it was lost.
+			return EGL14.EglMakeCurrent(
+				EGL14.EglGetCurrentDisplay(),
+				EGL14.EglGetCurrentSurface(EGL14.EglDraw),
+				EGL14.EglGetCurrentSurface(EGL14.EglRead),
+				current);
+		}
+
 		private void FreeContext()
 		{
 			surface?.Dispose();
@@ -156,6 +180,7 @@ namespace SkiaSharp.Views.Android
 			renderTarget = null;
 			context?.Dispose();
 			context = null;
+			eglContext = null;
 		}
 	}
 }
