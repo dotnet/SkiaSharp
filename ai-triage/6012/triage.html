@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Issue Triage — #6012 (needs-investigation)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root { --bg: #f6f8fa; --border: #d0d7de; --muted: #57606a; --surface: #fff; }
+    body { background: var(--bg); color: #1f2328; }
+    .page-shell { max-width: 1300px; }
+    .sticky-header {
+      position: sticky; top: 0; z-index: 1030; backdrop-filter: blur(10px);
+      background: rgba(255,255,255,0.94); border-bottom: 1px solid var(--border);
+    }
+    .card { border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(16,24,40,0.04); }
+    .metric-card { background: linear-gradient(180deg, #fff, #fafbfc); }
+    .metric-label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+    .metric-value { font-size: 1.2rem; font-weight: 700; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    pre {
+      white-space: pre-wrap; word-break: break-word; background: #0d1117; color: #e6edf3;
+      border-radius: 0.75rem; padding: 0.9rem; font-size: 0.85rem;
+    }
+    .badge-soft { background: #eef2ff; color: #3730a3; }
+    .tab-content > .tab-pane {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-top: 0;
+      border-bottom-left-radius: 1rem;
+      border-bottom-right-radius: 1rem;
+      padding: 1.25rem;
+    }
+    .nav-tabs .nav-link { font-weight: 600; color: #495057; }
+    .nav-tabs .nav-link.active { color: #0d6efd; }
+    .text-wrap-pre { white-space: pre-wrap; }
+    .empty-state {
+      color: var(--muted); font-style: italic; border: 1px dashed var(--border);
+      border-radius: 0.75rem; background: #fbfcfd; padding: 1rem;
+    }
+  </style>
+</head>
+<body>
+<script>const DATA = {"meta": {"schemaVersion": "1.0", "number": 6012, "repo": "dotnet/SkiaSharp", "analyzedAt": "2026-12-26T02:40:24Z", "currentLabels": ["type/bug"]}, "summary": "On iOS 27.2, a PNG processed by the .NET 11 iOS asset pipeline with OptimizePNGs enabled cannot be decoded by SkiaSharp 4.159.0, while the same asset is decoded by the operating system and opens in macOS.", "classification": {"type": {"value": "type/bug", "confidence": 0.98}, "area": {"value": "area/libSkiaSharp.native", "confidence": 0.89}, "platforms": ["os/iOS"], "backends": ["backend/Raster"], "tenets": ["tenet/compatibility", "tenet/reliability"]}, "evidence": {"bugSignals": {"severity": "high", "regressionClaimed": true, "errorType": "missing-output", "errorMessage": "SKCodec.GetPixels returns IncompleteInput and the image is not displayed.", "reproQuality": "partial", "targetFrameworks": ["net11.0-ios"]}, "reproEvidence": {"stepsToReproduce": ["Build the linked MAUI iOS repro using the .NET 11 branch with OptimizePNGs enabled by default.", "Load the optimized PNG through SkiaSharp in an SKGLView or SKCanvasView.", "Create an SKCodec and call GetPixels; observe IncompleteInput and no rendered image."], "codeSnippets": ["using (var codec = SKCodec.Create(buffer)) { Console.WriteLine(codec is null ? \"Could not create codec\" : $\"Decode result: {codec.GetPixels(out _)}\"); }"], "screenshots": [{"url": "https://github.com/user-attachments/assets/4cb581d2-246e-4f12-9a12-c1e9ed1ce612", "description": "iOS screenshot showing the image missing from the SkiaSharp-rendered layer."}], "environmentDetails": "SkiaSharp 4.159.0; .NET 11 build; macOS 27.2.1 build host; iOS 27.2 simulator and physical device; standard MAUI Image can decode the asset.", "relatedIssues": [1716, 2874, 1981, 5129], "repoLinks": [{"url": "https://github.com/beeradmoore/MauiiOSSkiaSharpPngTest", "description": "Minimal MAUI iOS reproduction with .NET 10 and .NET 11 branches."}, {"url": "https://github.com/dotnet/maui/issues/41760", "description": "Related MAUI issue referenced by the reporter about the same asset-processing behavior."}]}, "versionAnalysis": {"mentionedVersions": ["4.159.0", ".NET 10", ".NET 11"], "currentRelevance": "likely", "relevanceReason": "The report targets the current SkiaSharp release and the .NET 11 iOS asset pipeline; no SkiaSharp fix or closure evidence was found."}, "regression": {"isRegression": true, "confidence": 0.77, "reason": "The reporter observes the failure only in the .NET 11 branch where OptimizePNGs is enabled by default, while the .NET 10 branch does not show the failure under the described setup. This is a build-pipeline regression signal, not a confirmed SkiaSharp-version regression.", "workedInVersion": ".NET 10 build", "brokeInVersion": ".NET 11 build"}}, "analysis": {"summary": "The managed decode path is a thin wrapper over native Skia: SKCodec.Create passes the SKData handle to sk_codec_new_from_data, and SKCodec.GetPixels returns sk_codec_get_pixels unchanged. The failure therefore points to native PNG parsing or to an iOS asset transformation producing PNG bytes that this Skia build treats as incomplete, rather than to SKGLView versus SKCanvasView. The external repro and the OS decoder discrepancy make this a credible native compatibility issue, but the exact optimized bytes and comparison against an unoptimized asset must be captured before selecting a fix.", "rationale": "The report describes objectively missing rendered output and a concrete native codec result, so it is a bug rather than a question. The issue is iOS-specific and crosses the native codec boundary; Raster is the relevant backend because both CPU and GPU view tests reportedly show the same behavior. The repro is partial because the repository and transformed PNG were not inspected here and no SkiaSharp last-known-good version is supplied. Existing PNG-decoding reports are related but do not establish a duplicate, so the recommended action is investigation.", "keySignals": [{"text": "Decode result: IncompleteInput", "source": "issue body", "interpretation": "Native codec accepts the input path but reports incomplete PNG data during pixel decode."}, {"text": "The image can be decoded by the OS and opened in macOS", "source": "issue body", "interpretation": "The asset is not universally unreadable; decoder tolerance or platform-specific asset processing is implicated."}, {"text": "The .NET 11 branch has OptimizePNGs true by default, while the .NET 10 branch does not reproduce the issue as described", "source": "issue body", "interpretation": "Strong signal that the iOS build-time PNG transformation is part of the regression boundary."}, {"text": "SKCodec.Create delegates to sk_codec_new_from_data and GetPixels delegates to sk_codec_get_pixels", "source": "binding/SkiaSharp/SKCodec.cs", "interpretation": "No managed PNG-specific logic was found in the binding path."}], "codeInvestigation": [{"file": "binding/SkiaSharp/SKCodec.cs", "lines": "277-304", "finding": "SKCodec.GetPixels validates only the destination pointer and forwards image info, pixel memory, row bytes, and options directly to SkiaApi.sk_codec_get_pixels; the native result is returned unchanged.", "relevance": "direct"}, {"file": "binding/SkiaSharp/SKCodec.cs", "lines": "543-554", "finding": "SKCodec.Create(SKData) forwards the data handle to SkiaApi.sk_codec_new_from_data and returns null when the native handle is zero.", "relevance": "direct"}, {"file": "binding/SkiaSharp/SKBitmap.cs", "lines": "734-748", "finding": "SKBitmap.Decode treats Success and IncompleteInput as usable decode results, so the reported IncompleteInput result is not converted into a managed exception and can yield an incomplete or unusable image.", "relevance": "related"}], "workarounds": ["Disable OptimizePNGs for the affected .NET 11 iOS build so the original PNG bytes are embedded.", "Keep the asset on a path that is not processed by the iOS PNG optimizer, such as the raw asset path used by the repro, until the optimized PNG is shown to be accepted by SkiaSharp."], "nextQuestions": ["Does disabling OptimizePNGs make the exact same asset decode through SkiaSharp on .NET 11 iOS?", "What are the byte-level differences and PNG chunk layout before and after the iOS optimization step?", "Does the optimized asset fail with the same SkiaSharp native build on macOS, Android, or a standalone current Skia PNG decoder?", "Is the failure fixed by a newer SkiaSharp release or by updating the upstream Skia PNG dependency?"], "resolution": {"hypothesis": "The .NET 11 iOS asset optimizer emits a PNG variant or stream layout that the iOS libSkiaSharp PNG codec in 4.159.0 reports as incomplete, despite Apple decoders accepting it.", "proposals": [{"title": "Capture and compare optimized PNG bytes", "description": "Use the linked repro to preserve the original and optimized PNGs, compare their chunk streams and lengths, and test both through SKCodec on iOS and another platform. This distinguishes an invalid/truncated asset from an iOS-native codec regression.", "category": "investigation", "validated": "untested", "confidence": 0.93, "effort": "cost/s"}, {"title": "Disable OptimizePNGs as an interim workaround", "description": "Turn off the .NET 11 iOS PNG optimization for assets consumed by SkiaSharp, or place those assets in an unoptimized raw asset path. This should preserve the original PNG encoding while a native fix is investigated.", "category": "workaround", "validated": "untested", "confidence": 0.78, "effort": "cost/xs"}, {"title": "Fix native PNG compatibility after isolating the byte difference", "description": "If the optimized PNG is valid and the failure is reproducible only with the iOS libSkiaSharp binary, update or patch the native PNG decoder and add a regression test using the optimized asset.", "category": "fix", "validated": "untested", "confidence": 0.68, "effort": "cost/m"}], "recommendedProposal": "Capture and compare optimized PNG bytes", "recommendedReason": "The current evidence cannot distinguish an optimizer-produced truncated/nonstandard stream from a native decoder compatibility bug; byte-level comparison and cross-platform testing will identify the correct owner and prevent an ineffective binding change."}}, "output": {"actionability": {"suggestedAction": "needs-investigation", "confidence": 0.88, "reason": "A credible iOS-only native decoding failure has a public reproduction, but the transformed PNG bytes and cross-platform comparison are needed before a fix can be scoped.", "suggestedReproPlatform": "macos"}, "missingInfo": ["The optimized PNG file or a reproducible byte dump of the original and processed assets.", "The exact OptimizePNGs setting and whether disabling it makes SkiaSharp decode the asset on .NET 11.", "A SkiaSharp version comparison using the same .NET 11 repro."], "actions": [{"type": "update-labels", "description": "Apply the bug, native codec, iOS, raster, compatibility, reliability, and triaged labels.", "risk": "low", "confidence": 0.96, "labels": ["type/bug", "area/libSkiaSharp.native", "os/iOS", "backend/Raster", "tenet/compatibility", "tenet/reliability", "triage/triaged"]}, {"type": "add-comment", "description": "Ask the reporter to compare the original and optimized PNG bytes and confirm whether disabling OptimizePNGs is an effective workaround.", "risk": "medium", "confidence": 0.88, "comment": "The managed SKCodec path forwards PNG decoding directly to native Skia, so this appears to be either an optimized PNG variant that Skia treats as incomplete or an iOS native codec compatibility issue. Please confirm whether disabling OptimizePNGs makes the same .NET 11 asset decode, and attach the original and optimized PNGs (or their byte/chunk differences) so the native decoder behavior can be compared."}]}};</script>
+<div id="live-panel" class="page-shell mx-auto px-3 pt-4" hidden>
+  <p class="mb-0"><a id="live-back" href="./">Back to issue triage</a></p>
+  <p id="live-status" role="status"></p>
+</div>
+<noscript>Enable JavaScript to view this triage report.</noscript>
+<div id="report" class="page-shell mx-auto px-3 py-4" hidden>
+  <div class="sticky-header py-2 px-3 mb-4">
+    <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+      <div>
+        <h4 class="mb-0"><i class="bi bi-clipboard-data me-2"></i>Issue Triage Report</h4>
+        <small class="text-muted" id="header-subtitle"></small>
+      </div>
+      <div id="header-badges" class="d-flex gap-2 flex-wrap"></div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4" id="metric-cards"></div>
+
+  <div class="row g-3 mb-4" id="hero-cards">
+    <div class="col-12 col-lg-4">
+      <div class="card h-100 border-primary-subtle">
+        <div class="card-body">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <i class="bi bi-person-circle text-primary fs-5"></i>
+            <h6 class="card-title mb-0">Issue Summary</h6>
+          </div>
+          <p class="mb-0 text-wrap-pre" id="hero-story"></p>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-4">
+      <div class="card h-100 border-info-subtle">
+        <div class="card-body">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <i class="bi bi-search text-info fs-5"></i>
+            <h6 class="card-title mb-0">Analysis</h6>
+          </div>
+          <p class="mb-0 text-wrap-pre" id="hero-analysis"></p>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-4">
+      <div class="card h-100 border-warning-subtle">
+        <div class="card-body">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <i class="bi bi-signpost-split text-warning fs-5"></i>
+            <h6 class="card-title mb-0">Recommendations</h6>
+          </div>
+          <div class="mb-1"><strong id="hero-action-label"></strong></div>
+          <p class="mb-0 text-wrap-pre" id="hero-action-reason"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ul class="nav nav-tabs" id="triage-tabs" role="tablist">
+    <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#overview" type="button">Overview</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#evidence" type="button">Evidence</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#analysis" type="button">Analysis</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#actions" type="button">Recommendations</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#raw" type="button">Raw JSON</button></li>
+  </ul>
+  <div class="tab-content mb-4">
+    <div class="tab-pane fade show active" id="overview"></div>
+    <div class="tab-pane fade" id="evidence"></div>
+    <div class="tab-pane fade" id="analysis"></div>
+    <div class="tab-pane fade" id="actions"></div>
+    <div class="tab-pane fade" id="raw"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function esc(value) {
+  const div = document.createElement('div');
+  div.textContent = value ?? '';
+  return div.innerHTML;
+}
+
+function badge(text, cls='bg-secondary-subtle text-secondary-emphasis') {
+  return `<span class="badge rounded-pill ${cls}">${esc(text)}</span>`;
+}
+
+function fmtConfidence(value) {
+  return typeof value === 'number' ? `${value.toFixed(2)} (${Math.round(value * 100)}%)` : '—';
+}
+
+function fmtList(items, formatter) {
+  if (!items || !items.length) return '<span class="text-muted">—</span>';
+  return items.map(item => formatter ? formatter(item) : esc(item)).join(', ');
+}
+
+function table(rows) {
+  return `<table class="table table-sm">
+    <tbody>
+      ${rows.map(([k, v]) => `<tr><th style="width: 220px">${esc(k)}</th><td>${v}</td></tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+function section(title, bodyHtml) {
+  return `<div class="card mb-3"><div class="card-header bg-white fw-semibold">${esc(title)}</div><div class="card-body">${bodyHtml}</div></div>`;
+}
+
+function listOrEmpty(items, formatter) {
+  if (!items || !items.length) return '<div class="empty-state">No data in this section.</div>';
+  return `<ul class="mb-0">${items.map(item => `<li>${formatter ? formatter(item) : esc(item)}</li>`).join('')}</ul>`;
+}
+
+function evidenceLink(item) {
+  const url = item.url;
+  let label = esc(url);
+  if (/^https?:\/\//i.test(url) && URL.canParse(url)) {
+    const link = document.createElement('a');
+    link.textContent = url;
+    link.href = url;
+    label = link.outerHTML;
+  }
+  return label + (item.description ? ' — ' + esc(item.description) : '');
+}
+
+function renderMetricCards(data) {
+  const classification = data.classification || {};
+  const bug = (data.evidence || {}).bugSignals || {};
+  const actionability = (data.output || {}).actionability || {};
+  const cards = [
+    ['Type', classification.type?.value || '—'],
+    ['Area', classification.area?.value || '—'],
+    ['Action', actionability.suggestedAction || '—'],
+    ['Severity', bug.severity || '—']
+  ];
+  document.getElementById('metric-cards').innerHTML = cards.map(([label, value]) => `
+    <div class="col-6 col-lg-3">
+      <div class="card metric-card h-100">
+        <div class="card-body">
+          <div class="metric-label">${esc(label)}</div>
+          <div class="metric-value">${esc(value)}</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderOverview(data) {
+  const meta = data.meta || {};
+  const classification = data.classification || {};
+  const actionability = (data.output || {}).actionability || {};
+
+  const badges = [
+    classification.type?.value && badge(classification.type.value, 'bg-primary-subtle text-primary-emphasis'),
+    classification.area?.value && badge(classification.area.value, 'bg-info-subtle text-info-emphasis'),
+    actionability.suggestedAction && badge(actionability.suggestedAction, 'bg-warning-subtle text-warning-emphasis')
+  ].filter(Boolean).join(' ');
+  document.getElementById('header-badges').innerHTML = badges;
+  document.getElementById('header-subtitle').textContent =
+    `Issue #${meta.number || '?'} • ${meta.repo || 'dotnet/SkiaSharp'} • analyzed ${meta.analyzedAt || '—'}`;
+
+  document.getElementById('hero-story').textContent = data.summary || '—';
+  document.getElementById('hero-analysis').textContent = (data.analysis || {}).summary || '—';
+  document.getElementById('hero-action-label').textContent = actionability.suggestedAction || '—';
+  document.getElementById('hero-action-reason').textContent = actionability.reason || '—';
+
+  const overviewRows = [
+    ['Schema version', esc(meta.schemaVersion || '—')],
+    ['Repository', esc(meta.repo || '—')],
+    ['Analyzed at', esc(meta.analyzedAt || '—')],
+    ['Current labels', fmtList(meta.currentLabels)],
+    ['Type confidence', fmtConfidence(classification.type?.confidence)],
+    ['Area confidence', fmtConfidence(classification.area?.confidence)],
+    ['Platforms', fmtList(classification.platforms)],
+    ['Backends', fmtList(classification.backends)],
+    ['Tenets', fmtList(classification.tenets)],
+    ['Partner', esc(classification.partner || '—')]
+  ];
+
+  document.getElementById('overview').innerHTML =
+    section('Classification & Metadata', table(overviewRows)) +
+    section('Actionability', table([
+      ['Suggested action', esc(actionability.suggestedAction || '—')],
+      ['Confidence', fmtConfidence(actionability.confidence)],
+      ['Reason', `<div class="text-wrap-pre">${esc(actionability.reason || '—')}</div>`],
+      ['Suggested repro platform', esc(actionability.suggestedReproPlatform || '—')]
+    ]));
+}
+
+function renderEvidence(data) {
+  const evidence = data.evidence || {};
+  const repro = evidence.reproEvidence || {};
+  const bug = evidence.bugSignals || {};
+  const version = evidence.versionAnalysis || {};
+  const regression = evidence.regression || {};
+  const fix = evidence.fixStatus || {};
+
+  let html = '';
+  html += section('Reproduction', [
+    repro.stepsToReproduce?.length ? `<h6>Steps</h6>${listOrEmpty(repro.stepsToReproduce)}` : '',
+    repro.environmentDetails ? `<p><strong>Environment:</strong> ${esc(repro.environmentDetails)}</p>` : '',
+    repro.relatedIssues?.length ? `<p><strong>Related issues:</strong> ${repro.relatedIssues.map(n => `#${esc(n)}`).join(', ')}</p>` : '',
+    repro.repoLinks?.length ? `<h6>Repo Links</h6>${listOrEmpty(repro.repoLinks, evidenceLink)}` : '',
+    repro.screenshots?.length ? `<h6>Screenshots</h6>${listOrEmpty(repro.screenshots, evidenceLink)}` : '',
+    repro.attachments?.length ? `<h6>Attachments</h6>${listOrEmpty(repro.attachments, item => `${esc(item.filename)} — ${evidenceLink(item)}`)}` : '',
+    repro.codeSnippets?.length ? `<h6>Code Snippets</h6>${repro.codeSnippets.map(s => `<pre>${esc(s)}</pre>`).join('')}` : ''
+  ].filter(Boolean).join('') || '<div class="empty-state">No reproduction evidence recorded.</div>');
+
+  if (Object.keys(bug).length) {
+    html += section('Bug Signals', table([
+      ['Severity', esc(bug.severity || '—')],
+      ['Regression claimed', esc(String(bug.regressionClaimed ?? '—'))],
+      ['Error type', esc(bug.errorType || '—')],
+      ['Error message', `<div class="text-wrap-pre">${esc(bug.errorMessage || '—')}</div>`],
+      ['Repro quality', esc(bug.reproQuality || '—')],
+      ['Target frameworks', fmtList(bug.targetFrameworks)]
+    ]) + (bug.stackTrace ? `<h6>Stack Trace</h6><pre>${esc(bug.stackTrace)}</pre>` : ''));
+  }
+
+  if (Object.keys(version).length) {
+    html += section('Version Analysis', table([
+      ['Mentioned versions', fmtList(version.mentionedVersions)],
+      ['Worked in', esc(version.workedIn || '—')],
+      ['Broke in', esc(version.brokeIn || '—')],
+      ['Current relevance', esc(version.currentRelevance || '—')],
+      ['Relevance reason', `<div class="text-wrap-pre">${esc(version.relevanceReason || '—')}</div>`]
+    ]));
+  }
+
+  if (Object.keys(regression).length) {
+    html += section('Regression', table([
+      ['Is regression', esc(String(regression.isRegression ?? '—'))],
+      ['Confidence', fmtConfidence(regression.confidence)],
+      ['Reason', `<div class="text-wrap-pre">${esc(regression.reason || '—')}</div>`],
+      ['Worked in version', esc(regression.workedInVersion || '—')],
+      ['Broke in version', esc(regression.brokeInVersion || '—')]
+    ]));
+  }
+
+  if (Object.keys(fix).length) {
+    html += section('Fix Status', table([
+      ['Likely fixed', esc(String(fix.likelyFixed ?? '—'))],
+      ['Confidence', fmtConfidence(fix.confidence)],
+      ['Reason', `<div class="text-wrap-pre">${esc(fix.reason || '—')}</div>`],
+      ['Related PRs', fmtList(fix.relatedPRs, n => `#${esc(n)}`)],
+      ['Related commits', fmtList(fix.relatedCommits)],
+      ['Fixed in version', esc(fix.fixedInVersion || '—')]
+    ]));
+  }
+
+  document.getElementById('evidence').innerHTML = html;
+}
+
+function renderAnalysis(data) {
+  const analysis = data.analysis || {};
+  const resolution = analysis.resolution || {};
+  let html = '';
+
+  html += section('Technical Summary', `<p class="mb-0 text-wrap-pre">${esc(analysis.summary || '—')}</p>`);
+  if (analysis.rationale) {
+    html += section('Rationale', `<p class="mb-0 text-wrap-pre">${esc(analysis.rationale)}</p>`);
+  }
+  if (analysis.keySignals?.length) {
+    html += section('Key Signals', listOrEmpty(analysis.keySignals, item => {
+      const interpretation = item.interpretation ? ` <span class="text-muted">(${esc(item.interpretation)})</span>` : '';
+      return `"${esc(item.text)}" — <strong>${esc(item.source)}</strong>${interpretation}`;
+    }));
+  }
+  if (analysis.codeInvestigation?.length) {
+    html += section('Code Investigation', `
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <thead><tr><th>File</th><th>Lines</th><th>Relevance</th><th>Finding</th></tr></thead>
+          <tbody>
+            ${analysis.codeInvestigation.map(item => `
+              <tr>
+                <td class="mono">${esc(item.file)}</td>
+                <td>${esc(item.lines || '—')}</td>
+                <td>${esc(item.relevance || '—')}</td>
+                <td>${esc(item.finding || '—')}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`);
+  }
+  if (analysis.errorFingerprint) {
+    html += section('Error Fingerprint', `<code>${esc(analysis.errorFingerprint)}</code>`);
+  }
+  if (analysis.workarounds?.length) {
+    html += section('Workarounds', listOrEmpty(analysis.workarounds));
+  }
+  if (analysis.nextQuestions?.length) {
+    html += section('Next Questions', listOrEmpty(analysis.nextQuestions));
+  }
+
+  if (Object.keys(resolution).length) {
+    let body = '';
+    if (resolution.hypothesis) {
+      body += `<p><strong>Hypothesis:</strong> ${esc(resolution.hypothesis)}</p>`;
+    }
+    if (resolution.proposals?.length) {
+      body += resolution.proposals.map((proposal, index) => `
+        <div class="card mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+              <h6 class="mb-0">${index + 1}. ${esc(proposal.title || `Proposal ${index + 1}`)}</h6>
+              <div class="d-flex gap-2 flex-wrap">
+                ${proposal.category ? badge(proposal.category, 'badge-soft') : ''}
+                ${proposal.effort ? badge(proposal.effort, 'bg-secondary-subtle text-secondary-emphasis') : ''}
+                ${proposal.validated ? badge(`validated:${proposal.validated}`, 'bg-success-subtle text-success-emphasis') : ''}
+              </div>
+            </div>
+            <p class="mb-2 text-wrap-pre">${esc(proposal.description || '—')}</p>
+            ${typeof proposal.confidence === 'number' ? `<p class="mb-2"><strong>Confidence:</strong> ${fmtConfidence(proposal.confidence)}</p>` : ''}
+            ${proposal.codeSnippet ? `<pre>${esc(proposal.codeSnippet)}</pre>` : ''}
+          </div>
+        </div>`).join('');
+    } else {
+      body += '<div class="empty-state">No proposals recorded.</div>';
+    }
+    if (resolution.recommendedProposal) {
+      body += `<p><strong>Recommended proposal:</strong> ${esc(resolution.recommendedProposal)}</p>`;
+    }
+    if (resolution.recommendedReason) {
+      body += `<p class="mb-0"><strong>Reason:</strong> ${esc(resolution.recommendedReason)}</p>`;
+    }
+    html += section('Resolution', body);
+  }
+
+  document.getElementById('analysis').innerHTML = html;
+}
+
+function renderActions(data) {
+  const output = data.output || {};
+  const actions = output.actions || [];
+
+  let html = section('Actionability', table([
+    ['Suggested action', esc(output.actionability?.suggestedAction || '—')],
+    ['Confidence', fmtConfidence(output.actionability?.confidence)],
+    ['Reason', `<div class="text-wrap-pre">${esc(output.actionability?.reason || '—')}</div>`],
+    ['Suggested repro platform', esc(output.actionability?.suggestedReproPlatform || '—')]
+  ]));
+
+  if (output.missingInfo?.length) {
+    html += section('Missing Info', listOrEmpty(output.missingInfo));
+  }
+
+  html += section('Automatable Actions', actions.length ? actions.map(action => `
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+          <h6 class="mb-0">${esc(action.type || 'action')}</h6>
+          <div class="d-flex gap-2 flex-wrap">
+            ${action.risk ? badge(`risk:${action.risk}`, 'bg-danger-subtle text-danger-emphasis') : ''}
+            ${typeof action.confidence === 'number' ? badge(`confidence:${fmtConfidence(action.confidence)}`, 'bg-info-subtle text-info-emphasis') : ''}
+          </div>
+        </div>
+        <p class="mb-2 text-wrap-pre">${esc(action.description || '—')}</p>
+        ${action.labels?.length ? `<p><strong>Labels:</strong> ${fmtList(action.labels)}</p>` : ''}
+        ${action.linkedIssue ? `<p><strong>Linked issue:</strong> #${esc(action.linkedIssue)}</p>` : ''}
+        ${action.stateReason ? `<p><strong>State reason:</strong> ${esc(action.stateReason)}</p>` : ''}
+        ${action.category ? `<p><strong>Discussion category:</strong> ${esc(action.category)}</p>` : ''}
+        ${action.milestone ? `<p><strong>Milestone:</strong> ${esc(action.milestone)}</p>` : ''}
+        ${action.comment ? `<h6>Comment Draft</h6><pre>${esc(action.comment)}</pre>` : ''}
+      </div>
+    </div>
+  `).join('') : '<div class="empty-state">No automatable actions recorded.</div>');
+
+  document.getElementById('actions').innerHTML = html;
+}
+
+function renderRaw(data) {
+  document.getElementById('raw').innerHTML = `<pre>${esc(JSON.stringify(data, null, 2))}</pre>`;
+}
+
+function renderReport(data) {
+  renderMetricCards(data);
+  renderOverview(data);
+  renderEvidence(data);
+  renderAnalysis(data);
+  renderActions(data);
+  renderRaw(data);
+  document.getElementById('report').hidden = false;
+}
+
+async function loadReport() {
+  const params = new URLSearchParams(location.search);
+  const issue = params.get('issue');
+  const override = params.get('ref');
+  const ref = override ?? 'aw-data';
+  const back = document.getElementById('live-back');
+  const status = document.getElementById('live-status');
+  document.getElementById('live-panel').hidden = false;
+  status.textContent = 'Loading triage report...';
+  try {
+    if (!/^[1-9]\d*$/.test(issue ?? '') || !Number.isSafeInteger(Number(issue)))
+      throw new Error('Provide a valid issue number.');
+    if (!/^[\w-][\w.-]*(?:\/[\w-][\w.-]*)*$/.test(ref))
+      throw new Error('Invalid data branch or commit.');
+    if (override !== null) back.href = `./?${new URLSearchParams({ ref })}`;
+
+    const response = await fetch(`https://raw.githubusercontent.com/dotnet/SkiaSharp/${ref}/ai-triage/${issue}/triage.json`);
+    if (!response.ok)
+      throw new Error(`Triage report unavailable for issue #${issue} (HTTP ${response.status}).`);
+    const data = await response.json();
+    if (data?.meta?.number !== Number(issue))
+      throw new Error('Unexpected triage report format.');
+    renderReport(data);
+    document.title = `Issue #${issue} Triage Report`;
+    status.hidden = true;
+  } catch (error) {
+    status.textContent = `Could not load triage report: ${error.message}`;
+  }
+}
+
+if (typeof DATA !== 'undefined') {
+  renderReport(DATA);
+} else {
+  loadReport();
+}
+</script>
+</body>
+</html>
