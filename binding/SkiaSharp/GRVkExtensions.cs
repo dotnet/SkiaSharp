@@ -29,8 +29,11 @@ namespace SkiaSharp
 		/// <param name="extension">The name of the Vulkan extension to check.</param>
 		/// <param name="minVersion">The minimum required version of the extension.</param>
 		/// <remarks />
-		public void HasExtension (string extension, int minVersion) =>
+		public void HasExtension (string extension, int minVersion)
+		{
 			SkiaApi.gr_vk_extensions_has_extension (Handle, extension, (uint)minVersion);
+			GC.KeepAlive (this);
+		}
 
 		/// <summary>Initializes the extensions object with the specified Vulkan instance and physical device.</summary>
 		/// <param name="getProc">The delegate used to retrieve Vulkan procedure addresses.</param>
@@ -55,6 +58,7 @@ namespace SkiaSharp
 				var de = deviceExtensions;
 				var proxy = getProc != null ? DelegateProxies.GRVkGetProcProxy : null;
 				SkiaApi.gr_vk_extensions_init (Handle, proxy, (void*)ctx, vkInstance, vkPhysicalDevice, (uint)(ie?.Length ?? 0), ie, (uint)(de?.Length ?? 0), de);
+				GC.KeepAlive (this);
 			} finally {
 				gch.Free ();
 			}

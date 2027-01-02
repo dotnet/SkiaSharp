@@ -98,6 +98,9 @@ public static unsafe class SKWebpEncoder
 
 		fixed (SKWebpEncoderFrameNative* f = nativeFrames.Span) {
 			var result = SkiaApi.sk_webpencoder_encode_animated (dst.Handle, f, frames.Length, &options);
+			for (var i = 0; i < frames.Length; i++) {
+				GC.KeepAlive (frames[i].Pixmap);
+			}
 			GC.KeepAlive (dst);
 			return result;
 		}

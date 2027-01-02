@@ -33,32 +33,68 @@ public unsafe class SKMesh : SKObject, ISKSkipObjectRegistration
 	/// <summary>Gets a value indicating whether the mesh passed validation and can be drawn.</summary>
 	/// <value><see langword="true" /> if the mesh is valid; otherwise <see langword="false" />.</value>
 	/// <remarks />
-	public bool IsValid => SkiaApi.sk_mesh_get_is_valid (Handle);
+	public bool IsValid {
+		get {
+			var result = SkiaApi.sk_mesh_get_is_valid (Handle);
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
 
 	/// <summary>Gets how the vertices are assembled into triangles.</summary>
 	/// <value>The assembly mode of the mesh.</value>
 	/// <remarks />
-	public SKMeshMode Mode => SkiaApi.sk_mesh_get_mode (Handle);
+	public SKMeshMode Mode {
+		get {
+			var result = SkiaApi.sk_mesh_get_mode (Handle);
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
 
 	/// <summary>Gets the number of vertices read from the vertex buffer.</summary>
 	/// <value>The vertex count.</value>
 	/// <remarks />
-	public int VertexCount => (int)SkiaApi.sk_mesh_get_vertex_count (Handle);
+	public int VertexCount {
+		get {
+			var result = (int)SkiaApi.sk_mesh_get_vertex_count (Handle);
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
 
 	/// <summary>Gets the byte offset of the first vertex in the vertex buffer.</summary>
 	/// <value>The vertex byte offset.</value>
 	/// <remarks />
-	public int VertexOffset => (int)SkiaApi.sk_mesh_get_vertex_offset (Handle);
+	public int VertexOffset {
+		get {
+			var result = (int)SkiaApi.sk_mesh_get_vertex_offset (Handle);
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
 
 	/// <summary>Gets the number of indices read from the index buffer, or 0 for a non-indexed mesh.</summary>
 	/// <value>The index count, or 0 if the mesh is non-indexed.</value>
 	/// <remarks />
-	public int IndexCount => (int)SkiaApi.sk_mesh_get_index_count (Handle);
+	public int IndexCount {
+		get {
+			var result = (int)SkiaApi.sk_mesh_get_index_count (Handle);
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
 
 	/// <summary>Gets the byte offset of the first index in the index buffer, or 0 for a non-indexed mesh.</summary>
 	/// <value>The index byte offset.</value>
 	/// <remarks />
-	public int IndexOffset => (int)SkiaApi.sk_mesh_get_index_offset (Handle);
+	public int IndexOffset {
+		get {
+			var result = (int)SkiaApi.sk_mesh_get_index_offset (Handle);
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
 
 	/// <summary>Gets the bounds of the mesh geometry, used for culling.</summary>
 	/// <value>The bounding rectangle of the mesh.</value>
@@ -67,6 +103,7 @@ public unsafe class SKMesh : SKObject, ISKSkipObjectRegistration
 		get {
 			SKRect bounds;
 			SkiaApi.sk_mesh_get_bounds (Handle, &bounds);
+			GC.KeepAlive (this);
 			return bounds;
 		}
 	}

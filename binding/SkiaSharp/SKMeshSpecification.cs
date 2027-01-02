@@ -164,17 +164,35 @@ public unsafe class SKMeshSpecification : SKObject, ISKNonVirtualReferenceCounte
 	/// <summary>Gets the size of a single vertex, in bytes.</summary>
 	/// <value>The vertex stride, in bytes.</value>
 	/// <remarks />
-	public int VertexStride => (int)SkiaApi.sk_meshspecification_get_stride (Handle);
+	public int VertexStride {
+		get {
+			var result = (int)SkiaApi.sk_meshspecification_get_stride (Handle);
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
 
 	/// <summary>Gets the combined size of the uniforms, in bytes.</summary>
 	/// <value>The total uniform size, in bytes.</value>
 	/// <remarks />
-	public int UniformSize => (int)SkiaApi.sk_meshspecification_get_uniform_byte_size (Handle);
+	public int UniformSize {
+		get {
+			var result = (int)SkiaApi.sk_meshspecification_get_uniform_byte_size (Handle);
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
 
 	/// <summary>Gets the color space of the color produced by the fragment program.</summary>
 	/// <value>The color space, or <see langword="null" /> if none was specified or the fragment program does not output a color.</value>
 	/// <remarks />
-	public SKColorSpace? ColorSpace => SKColorSpace.GetObject (SkiaApi.sk_meshspecification_get_colorspace (Handle));
+	public SKColorSpace? ColorSpace {
+		get {
+			var result = SKColorSpace.GetObject (SkiaApi.sk_meshspecification_get_colorspace (Handle));
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
 
 	/// <summary>Gets the names of the uniforms declared by the specification.</summary>
 	/// <value>A read-only list of uniform names.</value>

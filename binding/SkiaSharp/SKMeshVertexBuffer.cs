@@ -230,7 +230,13 @@ public unsafe class SKMeshVertexBuffer : SKObject, ISKReferenceCounted, ISKSkipO
 	/// <summary>Gets the size of the buffer, in bytes.</summary>
 	/// <value>The size of the buffer, in bytes.</value>
 	/// <remarks />
-	public int Size => (int)SkiaApi.sk_mesh_vertex_buffer_get_size (Handle);
+	public int Size {
+		get {
+			var result = (int)SkiaApi.sk_mesh_vertex_buffer_get_size (Handle);
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
 
 	internal static SKMeshVertexBuffer? GetObject (IntPtr handle) =>
 		handle == IntPtr.Zero ? null : new SKMeshVertexBuffer (handle, true);

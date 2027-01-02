@@ -92,10 +92,14 @@ namespace SkiaSharp
 				throw new ArgumentNullException (nameof (backendContext));
 
 			if (options == null) {
-				return GetObject (SkiaApi.gr_direct_context_make_vulkan (backendContext.ToNative ()));
+				var context = GetObject (SkiaApi.gr_direct_context_make_vulkan (backendContext.ToNative ()));
+				GC.KeepAlive (backendContext);
+				return context;
 			} else {
 				var opts = options.ToNative ();
-				return GetObject (SkiaApi.gr_direct_context_make_vulkan_with_options (backendContext.ToNative (), &opts));
+				var context = GetObject (SkiaApi.gr_direct_context_make_vulkan_with_options (backendContext.ToNative (), &opts));
+				GC.KeepAlive (backendContext);
+				return context;
 			}
 		}
 

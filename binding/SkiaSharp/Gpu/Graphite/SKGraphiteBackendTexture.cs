@@ -87,11 +87,24 @@ namespace SkiaSharp
 		/// <summary>Gets a value indicating whether the wrapper references a valid texture.</summary>
 		/// <value><see langword="true" /> if the backend texture is valid; otherwise, <see langword="false" />.</value>
 		/// <remarks />
-		public bool              IsValid => SkiaApi.sk_graphite_backend_texture_is_valid (Handle);
+		public bool IsValid {
+			get {
+				var result = SkiaApi.sk_graphite_backend_texture_is_valid (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
+
 		/// <summary>Gets the graphics backend that this texture belongs to.</summary>
 		/// <value>One of the enumeration values that indicates the backend.</value>
 		/// <remarks />
-		public SKGraphiteBackend Backend => SkiaApi.sk_graphite_backend_texture_get_backend (Handle);
+		public SKGraphiteBackend Backend {
+			get {
+				var result = SkiaApi.sk_graphite_backend_texture_get_backend (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 
 		/// <summary>Gets the dimensions of the texture, in pixels.</summary>
 		/// <value>The width and height of the texture.</value>
@@ -100,6 +113,7 @@ namespace SkiaSharp
 			get {
 				int w, h;
 				SkiaApi.sk_graphite_backend_texture_get_dimensions (Handle, &w, &h);
+				GC.KeepAlive (this);
 				return new SKSizeI (w, h);
 			}
 		}

@@ -411,6 +411,8 @@ namespace SkiaSharp
 		{
 			var native = rec.ToNative ();
 			var result = SkiaApi.sk_canvas_save_layer_rec (Handle, &native);
+			GC.KeepAlive (rec.Paint);
+			GC.KeepAlive (rec.Backdrop);
 			GC.KeepAlive (this);
 			return result;
 		}

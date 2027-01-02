@@ -73,17 +73,35 @@ namespace SkiaSharp
 		/// <summary>Gets the weight of this style.</summary>
 		/// <value>The weight of this style.</value>
 		/// <remarks>The weight could potentially be one of the values of <see cref="T:SkiaSharp.SKFontStyleWeight" />.</remarks>
-		public int Weight => SkiaApi.sk_fontstyle_get_weight (Handle);
+		public int Weight {
+			get {
+				var result = SkiaApi.sk_fontstyle_get_weight (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 
 		/// <summary>Gets the width of this style.</summary>
 		/// <value>The width of this style.</value>
 		/// <remarks>The weight could potentially be one of the values of <see cref="T:SkiaSharp.SKFontStyleWidth" />.</remarks>
-		public int Width => SkiaApi.sk_fontstyle_get_width (Handle);
+		public int Width {
+			get {
+				var result = SkiaApi.sk_fontstyle_get_width (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 
 		/// <summary>Gets the slant of this style.</summary>
 		/// <value>The slant of this style.</value>
 		/// <remarks />
-		public SKFontStyleSlant Slant => SkiaApi.sk_fontstyle_get_slant (Handle);
+		public SKFontStyleSlant Slant {
+			get {
+				var result = SkiaApi.sk_fontstyle_get_slant (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 
 		/// <summary>Gets a new normal (upright and not bold) font style.</summary>
 		/// <value>A new normal font style.</value>

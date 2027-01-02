@@ -193,42 +193,72 @@ namespace SkiaSharp
 		/// <summary>Gets the graphics backend that this context uses.</summary>
 		/// <value>One of the enumeration values that indicates the backend.</value>
 		/// <remarks />
-		public SKGraphiteBackend Backend =>
-			SkiaApi.sk_graphite_context_get_backend (Handle);
+		public SKGraphiteBackend Backend {
+			get {
+				var result = SkiaApi.sk_graphite_context_get_backend (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 
 		/// <summary>Gets a value indicating whether the underlying GPU device has been lost.</summary>
 		/// <value><see langword="true" /> if the device has been lost; otherwise, <see langword="false" />.</value>
 		/// <remarks />
-		public bool IsDeviceLost =>
-			SkiaApi.sk_graphite_context_is_device_lost (Handle);
+		public bool IsDeviceLost {
+			get {
+				var result = SkiaApi.sk_graphite_context_is_device_lost (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 
 		/// <summary>Gets the maximum texture dimension supported by the context's backend, in pixels.</summary>
 		/// <value>The maximum texture size, in pixels.</value>
 		/// <remarks />
-		public int MaxTextureSize =>
-			SkiaApi.sk_graphite_context_get_max_texture_size (Handle);
+		public int MaxTextureSize {
+			get {
+				var result = SkiaApi.sk_graphite_context_get_max_texture_size (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 
 		/// <summary>Gets a value indicating whether the context supports protected content.</summary>
 		/// <value><see langword="true" /> if protected content is supported; otherwise, <see langword="false" />.</value>
 		/// <remarks />
-		public bool SupportsProtectedContent =>
-			SkiaApi.sk_graphite_context_supports_protected_content (Handle);
+		public bool SupportsProtectedContent {
+			get {
+				var result = SkiaApi.sk_graphite_context_supports_protected_content (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 
 		/// <summary>Gets the number of bytes of GPU memory currently used by budgeted resources.</summary>
 		/// <value>The current budgeted GPU memory usage, in bytes.</value>
 		/// <remarks />
-		public long CurrentBudgetedBytes =>
-			SkiaApi.sk_graphite_context_get_current_budgeted_bytes (Handle);
+		public long CurrentBudgetedBytes {
+			get {
+				var result = SkiaApi.sk_graphite_context_get_current_budgeted_bytes (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 
 		/// <summary>Gets or sets the maximum number of bytes of GPU memory the resource cache may use.</summary>
 		/// <value>The maximum budgeted GPU memory, in bytes.</value>
 		/// <remarks />
 		public long MaxBudgetedBytes {
-			get => SkiaApi.sk_graphite_context_get_max_budgeted_bytes (Handle);
+			get {
+				var result = SkiaApi.sk_graphite_context_get_max_budgeted_bytes (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
 			set {
 				if (value < 0)
 					throw new ArgumentOutOfRangeException (nameof (value), value, "Must be non-negative.");
 				SkiaApi.sk_graphite_context_set_max_budgeted_bytes (Handle, value);
+				GC.KeepAlive (this);
 			}
 		}
 
@@ -276,6 +306,7 @@ namespace SkiaSharp
 			}
 
 			IntPtr handle = SkiaApi.sk_graphite_context_make_recorder (Handle, recorderBudgetBytes, providerHandle);
+			GC.KeepAlive (this);
 
 			// makeRecorder copied our sp out; the wrapper can be freed regardless of success.
 			if (providerHandle != IntPtr.Zero)
@@ -324,21 +355,32 @@ namespace SkiaSharp
 			var info = new SKGraphiteInsertRecordingInfo {
 				Recording = recording.Handle,
 			};
-			return SkiaApi.sk_graphite_context_insert_recording (Handle, &info);
+			var result = SkiaApi.sk_graphite_context_insert_recording (Handle, &info);
+			GC.KeepAlive (recording);
+			GC.KeepAlive (this);
+			return result;
 		}
 
 		/// <summary>Inserts a recording into the context using the specified insertion parameters.</summary>
 		/// <param name="info">The parameters that describe the recording to insert and where to place it.</param>
 		/// <returns>One of the enumeration values that indicates the result of the insertion.</returns>
 		/// <remarks />
-		public SKGraphiteInsertStatus InsertRecording (SKGraphiteInsertRecordingInfo info) =>
-			SkiaApi.sk_graphite_context_insert_recording (Handle, &info);
+		public SKGraphiteInsertStatus InsertRecording (SKGraphiteInsertRecordingInfo info)
+		{
+			var result = SkiaApi.sk_graphite_context_insert_recording (Handle, &info);
+			GC.KeepAlive (this);
+			return result;
+		}
 
 		/// <summary>Submits all inserted recordings to the GPU without waiting for completion.</summary>
 		/// <returns><see langword="true" /> if the work was submitted successfully; otherwise, <see langword="false" />.</returns>
 		/// <remarks />
-		public bool Submit () =>
-			SkiaApi.sk_graphite_context_submit (Handle, null);
+		public bool Submit ()
+		{
+			var result = SkiaApi.sk_graphite_context_submit (Handle, null);
+			GC.KeepAlive (this);
+			return result;
+		}
 
 		/// <summary>Submits all inserted recordings to the GPU using the specified submission options.</summary>
 		/// <param name="submitInfo">The options that control how the work is submitted.</param>
@@ -350,15 +392,20 @@ namespace SkiaSharp
 				throw new InvalidOperationException (
 					"SKGraphiteSubmitInfo.Sync = true is not supported in this environment. " +
 					"Submit without sync and drive readbacks via CheckAsyncWorkCompletion instead.");
-			return SkiaApi.sk_graphite_context_submit (Handle, &submitInfo);
+			var result = SkiaApi.sk_graphite_context_submit (Handle, &submitInfo);
+			GC.KeepAlive (this);
+			return result;
 		}
 
 		// Resource management
 
 		/// <summary>Frees GPU resources held by the context's resource cache.</summary>
 		/// <remarks />
-		public void FreeGpuResources () =>
+		public void FreeGpuResources ()
+		{
 			SkiaApi.sk_graphite_context_free_gpu_resources (Handle);
+			GC.KeepAlive (this);
+		}
 
 		/// <summary>Purges GPU resources that have not been used for at least the specified duration.</summary>
 		/// <param name="duration">The minimum time a resource must have been unused before it is purged.</param>
@@ -368,6 +415,7 @@ namespace SkiaSharp
 			if (duration < TimeSpan.Zero)
 				throw new ArgumentOutOfRangeException (nameof (duration), duration, "Must be non-negative.");
 			SkiaApi.sk_graphite_context_perform_deferred_cleanup (Handle, (long)duration.TotalMilliseconds);
+			GC.KeepAlive (this);
 		}
 
 		/// <summary>Deletes a backend texture that was created by this context.</summary>
@@ -378,12 +426,17 @@ namespace SkiaSharp
 			if (backendTexture == null)
 				throw new ArgumentNullException (nameof (backendTexture));
 			SkiaApi.sk_graphite_context_delete_backend_texture (Handle, backendTexture.Handle);
+			GC.KeepAlive (backendTexture);
+			GC.KeepAlive (this);
 		}
 
 		/// <summary>Checks for and processes any completed asynchronous GPU work, invoking pending callbacks.</summary>
 		/// <remarks />
-		public void CheckAsyncWorkCompletion () =>
+		public void CheckAsyncWorkCompletion ()
+		{
 			SkiaApi.sk_graphite_context_check_async_work_completion (Handle);
+			GC.KeepAlive (this);
+		}
 
 		/// <summary>Asynchronously reads and rescales pixels from the specified surface into a result delivered to a callback.</summary>
 		/// <param name="surface">The surface to read pixels from.</param>
