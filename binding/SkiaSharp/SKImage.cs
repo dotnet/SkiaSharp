@@ -138,7 +138,9 @@ namespace SkiaSharp
 				throw new ArgumentNullException (nameof (pixels));
 
 			var nInfo = SKImageInfoNative.FromManaged (ref info);
-			return GetObject (SkiaApi.sk_image_new_raster_copy (&nInfo, (void*)pixels, (IntPtr)rowBytes));
+			var image = GetObject (SkiaApi.sk_image_new_raster_copy (&nInfo, (void*)pixels, (IntPtr)rowBytes));
+			GC.KeepAlive (info.ColorSpace);
+			return image;
 		}
 
 		/// <summary>Creates a new image from a copy of an in-memory buffer.</summary>
@@ -208,6 +210,7 @@ namespace SkiaSharp
 				throw new ArgumentNullException (nameof (data));
 			var cinfo = SKImageInfoNative.FromManaged (ref info);
 			var image = GetObject (SkiaApi.sk_image_new_raster_data (&cinfo, data.Handle, (IntPtr)rowBytes));
+			GC.KeepAlive (info.ColorSpace);
 			GC.KeepAlive (data);
 			return image;
 		}
@@ -386,7 +389,7 @@ namespace SkiaSharp
 			DelegateProxies.Create (releaseProc, out _, out var ctx);
 			var proxy = releaseProc != null ? DelegateProxies.SKGraphiteReleaseProxy : null;
 
-			return GetObject (SkiaApi.sk_graphite_image_wrap_texture (
+			var image = GetObject (SkiaApi.sk_graphite_image_wrap_texture (
 				recorder.Handle,
 				backendTexture.Handle,
 				colorType.ToNative (),
@@ -394,6 +397,10 @@ namespace SkiaSharp
 				colorSpace?.Handle ?? IntPtr.Zero,
 				proxy,
 				(void*)ctx));
+			GC.KeepAlive (recorder);
+			GC.KeepAlive (backendTexture);
+			GC.KeepAlive (colorSpace);
+			return image;
 		}
 
 		/// <summary>Creates a new image from an encoded image stream.</summary>
@@ -1128,6 +1135,7 @@ namespace SkiaSharp
 		{
 			var cinfo = SKImageInfoNative.FromManaged (ref dstInfo);
 			var result = SkiaApi.sk_image_read_pixels (Handle, &cinfo, (void*)dstPixels, (IntPtr)dstRowBytes, srcX, srcY, cachingHint);
+			GC.KeepAlive (dstInfo.ColorSpace);
 			GC.KeepAlive (this);
 			return result;
 		}
@@ -1355,7 +1363,10 @@ namespace SkiaSharp
 			if (image == null)
 				throw new ArgumentNullException (nameof (image));
 
-			return GetObject (SkiaApi.sk_graphite_image_make_texture (recorder.Handle, image.Handle, mipmapped));
+			var result = GetObject (SkiaApi.sk_graphite_image_make_texture (recorder.Handle, image.Handle, mipmapped));
+			GC.KeepAlive (recorder);
+			GC.KeepAlive (image);
+			return result;
 		}
 
 		// ApplyImageFilter

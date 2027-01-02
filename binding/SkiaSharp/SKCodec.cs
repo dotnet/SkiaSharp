@@ -292,6 +292,7 @@ namespace SkiaSharp
 				nOptions.fSubset = &subset;
 			}
 			var result = SkiaApi.sk_codec_get_pixels (Handle, &nInfo, (void*)pixels, (IntPtr)rowBytes, &nOptions);
+			GC.KeepAlive (info.ColorSpace);
 			GC.KeepAlive (this);
 			return result;
 		}
@@ -324,6 +325,7 @@ namespace SkiaSharp
 			}
 
 			var result = SkiaApi.sk_codec_start_incremental_decode (Handle, &nInfo, (void*)pixels, (IntPtr)rowBytes, &nOptions);
+			GC.KeepAlive (info.ColorSpace);
 			GC.KeepAlive (this);
 			return result;
 		}
@@ -338,6 +340,7 @@ namespace SkiaSharp
 		{
 			var cinfo = SKImageInfoNative.FromManaged (ref info);
 			var result = SkiaApi.sk_codec_start_incremental_decode (Handle, &cinfo, (void*)pixels, (IntPtr)rowBytes, null);
+			GC.KeepAlive (info.ColorSpace);
 			GC.KeepAlive (this);
 			return result;
 		}
@@ -390,6 +393,7 @@ namespace SkiaSharp
 			}
 
 			var result = SkiaApi.sk_codec_start_scanline_decode (Handle, &nInfo, &nOptions);
+			GC.KeepAlive (info.ColorSpace);
 			GC.KeepAlive (this);
 			return result;
 		}
@@ -402,6 +406,7 @@ namespace SkiaSharp
 		{
 			var cinfo = SKImageInfoNative.FromManaged (ref info);
 			var result = SkiaApi.sk_codec_start_scanline_decode (Handle, &cinfo, null);
+			GC.KeepAlive (info.ColorSpace);
 			GC.KeepAlive (this);
 			return result;
 		}

@@ -203,6 +203,7 @@ namespace SkiaSharp
 			fixed (IntPtr* ch = childrenHandles) {
 				var shader = SKShader.GetObject (SkiaApi.sk_runtimeeffect_make_shader (Handle, uniformsHandle, ch, (IntPtr)childrenHandles.Length, localMatrix));
 				GC.KeepAlive (uniforms);
+				GC.KeepAlive (children);
 				GC.KeepAlive (this);
 				return shader;
 			}
@@ -242,6 +243,7 @@ namespace SkiaSharp
 			fixed (IntPtr* ch = childrenHandles) {
 				var colorFilter = SKColorFilter.GetObject (SkiaApi.sk_runtimeeffect_make_color_filter (Handle, uniformsHandle, ch, (IntPtr)childrenHandles.Length));
 				GC.KeepAlive (uniforms);
+				GC.KeepAlive (children);
 				GC.KeepAlive (this);
 				return colorFilter;
 			}
@@ -281,6 +283,7 @@ namespace SkiaSharp
 			fixed (IntPtr* ch = childrenHandles) {
 				var blender = SKBlender.GetObject (SkiaApi.sk_runtimeeffect_make_blender (Handle, uniformsHandle, ch, (IntPtr)childrenHandles.Length));
 				GC.KeepAlive (uniforms);
+				GC.KeepAlive (children);
 				GC.KeepAlive (this);
 				return blender;
 			}
@@ -363,6 +366,7 @@ namespace SkiaSharp
 				SkiaApi.sk_runtimeeffect_get_uniform_from_index (effect.Handle, i, &uniform);
 				uniforms[name] = new Variable (i, name, uniform);
 			}
+			GC.KeepAlive (effect);
 		}
 
 		/// <summary>Initializes a new instance of the <see cref="T:SkiaSharp.SKRuntimeEffectUniforms" /> class for the uniforms declared by a mesh specification.</summary>

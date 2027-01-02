@@ -477,6 +477,7 @@ namespace SkiaSharp
 			get {
 				uint size;
 				SkiaApi.sk_colorspace_icc_profile_get_buffer (Handle, &size);
+				GC.KeepAlive (this);
 				return size;
 			}
 		}
@@ -484,8 +485,13 @@ namespace SkiaSharp
 		/// <summary>Gets a pointer to the raw ICC profile data buffer.</summary>
 		/// <value>A pointer to the raw ICC profile data.</value>
 		/// <remarks />
-		public IntPtr Buffer =>
-			(IntPtr)SkiaApi.sk_colorspace_icc_profile_get_buffer (Handle, null);
+		public IntPtr Buffer {
+			get {
+				var result = (IntPtr)SkiaApi.sk_colorspace_icc_profile_get_buffer (Handle, null);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 
 		// ToColorSpaceXyz
 
@@ -496,7 +502,9 @@ namespace SkiaSharp
 		public bool ToColorSpaceXyz (out SKColorSpaceXyz toXyzD50)
 		{
 			fixed (SKColorSpaceXyz* xyz = &toXyzD50) {
-				return SkiaApi.sk_colorspace_icc_profile_get_to_xyzd50 (Handle, xyz);
+				var result = SkiaApi.sk_colorspace_icc_profile_get_to_xyzd50 (Handle, xyz);
+				GC.KeepAlive (this);
+				return result;
 			}
 		}
 

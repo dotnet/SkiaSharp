@@ -120,6 +120,7 @@ namespace SkiaSharp
 		{
 			var cinfo = SKImageInfoNative.FromManaged (ref info);
 			var surface = GetObject (SkiaApi.sk_surface_new_raster (&cinfo, (IntPtr)rowBytes, props?.Handle ?? IntPtr.Zero));
+			GC.KeepAlive (info.ColorSpace);
 			GC.KeepAlive (props);
 			return surface;
 		}
@@ -213,6 +214,7 @@ namespace SkiaSharp
 			DelegateProxies.Create (del, out _, out var ctx);
 			var proxy = del != null ? DelegateProxies.SKSurfaceRasterReleaseProxy : null;
 			var surface = GetObject (SkiaApi.sk_surface_new_raster_direct (&cinfo, (void*)pixels, (IntPtr)rowBytes, proxy, (void*)ctx, props?.Handle ?? IntPtr.Zero));
+			GC.KeepAlive (info.ColorSpace);
 			GC.KeepAlive (props);
 			return surface;
 		}
@@ -681,6 +683,7 @@ namespace SkiaSharp
 
 			var cinfo = SKImageInfoNative.FromManaged (ref info);
 			var surface = GetObject (SkiaApi.sk_surface_new_render_target (context.Handle, budgeted, &cinfo, sampleCount, origin, props?.Handle ?? IntPtr.Zero, shouldCreateWithMips));
+			GC.KeepAlive (info.ColorSpace);
 			GC.KeepAlive (context);
 			GC.KeepAlive (props);
 			return surface;
@@ -727,7 +730,11 @@ namespace SkiaSharp
 				throw new ArgumentNullException (nameof (recorder));
 
 			var cinfo = SKImageInfoNative.FromManaged (ref info);
-			return GetObject (SkiaApi.sk_graphite_surface_make_render_target (recorder.Handle, &cinfo, mipmapped, props?.Handle ?? IntPtr.Zero));
+			var surface = GetObject (SkiaApi.sk_graphite_surface_make_render_target (recorder.Handle, &cinfo, mipmapped, props?.Handle ?? IntPtr.Zero));
+			GC.KeepAlive (recorder);
+			GC.KeepAlive (info.ColorSpace);
+			GC.KeepAlive (props);
+			return surface;
 		}
 
 		// Graphite-backed surface wrapping a caller-allocated GPU texture
@@ -781,7 +788,7 @@ namespace SkiaSharp
 			DelegateProxies.Create (releaseProc, out _, out var ctx);
 			var proxy = releaseProc != null ? DelegateProxies.SKGraphiteReleaseProxy : null;
 
-			return GetObject (SkiaApi.sk_graphite_surface_wrap_backend_texture (
+			var surface = GetObject (SkiaApi.sk_graphite_surface_wrap_backend_texture (
 				recorder.Handle,
 				backendTexture.Handle,
 				colorType.ToNative (),
@@ -789,6 +796,11 @@ namespace SkiaSharp
 				props?.Handle ?? IntPtr.Zero,
 				proxy,
 				(void*)ctx));
+			GC.KeepAlive (recorder);
+			GC.KeepAlive (backendTexture);
+			GC.KeepAlive (colorSpace);
+			GC.KeepAlive (props);
+			return surface;
 		}
 
 #if __MACOS__ || __IOS__ || __TVOS__
@@ -873,6 +885,7 @@ namespace SkiaSharp
 			void* drawablePtr;
 			var surface = GetObject (SkiaApi.sk_surface_new_metal_layer (context.Handle, (void*)(IntPtr)layer.Handle, origin, sampleCount, colorType.ToNative (), colorspace?.Handle ?? IntPtr.Zero, props?.Handle ?? IntPtr.Zero, &drawablePtr));
 			GC.KeepAlive (context);
+			GC.KeepAlive (layer);
 			GC.KeepAlive (colorspace);
 			GC.KeepAlive (props);
 			drawable = ObjCRuntime.Runtime.GetINativeObject<CoreAnimation.ICAMetalDrawable> ((IntPtr)drawablePtr, true);
@@ -916,6 +929,7 @@ namespace SkiaSharp
 		{
 			var surface = GetObject (SkiaApi.sk_surface_new_metal_view (context.Handle, (void*)(IntPtr)view.Handle, origin, sampleCount, colorType.ToNative (), colorspace?.Handle ?? IntPtr.Zero, props?.Handle ?? IntPtr.Zero));
 			GC.KeepAlive (context);
+			GC.KeepAlive (view);
 			GC.KeepAlive (colorspace);
 			GC.KeepAlive (props);
 			return surface;
@@ -1083,6 +1097,7 @@ namespace SkiaSharp
 		{
 			var cinfo = SKImageInfoNative.FromManaged (ref dstInfo);
 			var result = SkiaApi.sk_surface_read_pixels (Handle, &cinfo, (void*)dstPixels, (IntPtr)dstRowBytes, srcX, srcY);
+			GC.KeepAlive (dstInfo.ColorSpace);
 			GC.KeepAlive (this);
 			return result;
 		}

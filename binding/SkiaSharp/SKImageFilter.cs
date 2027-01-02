@@ -745,7 +745,11 @@ namespace SkiaSharp
 				handles[i] = filters[i]?.Handle ?? IntPtr.Zero;
 			}
 			fixed (IntPtr* h = handles) {
-				return GetObject (SkiaApi.sk_imagefilter_new_merge (h, filters.Length, cropRect));
+				var filter = GetObject (SkiaApi.sk_imagefilter_new_merge (h, filters.Length, cropRect));
+				for (var i = 0; i < filters.Length; i++) {
+					GC.KeepAlive (filters[i]);
+				}
+				return filter;
 			}
 		}
 

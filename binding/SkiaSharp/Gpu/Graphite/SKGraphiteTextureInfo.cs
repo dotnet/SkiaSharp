@@ -37,18 +37,45 @@ namespace SkiaSharp
 		/// <summary>Gets a value indicating whether the texture info describes a valid texture.</summary>
 		/// <value><see langword="true" /> if the texture info is valid; otherwise, <see langword="false" />.</value>
 		/// <remarks />
-		public bool              IsValid     => SkiaApi.sk_graphite_texture_info_is_valid (Handle);
+		public bool IsValid {
+			get {
+				var result = SkiaApi.sk_graphite_texture_info_is_valid (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
+
 		/// <summary>Gets the graphics backend that this texture info is for.</summary>
 		/// <value>One of the enumeration values that indicates the backend.</value>
 		/// <remarks />
-		public SKGraphiteBackend Backend     => SkiaApi.sk_graphite_texture_info_get_backend (Handle);
+		public SKGraphiteBackend Backend {
+			get {
+				var result = SkiaApi.sk_graphite_texture_info_get_backend (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
+
 		/// <summary>Gets the number of samples per pixel of the texture.</summary>
 		/// <value>The sample count.</value>
 		/// <remarks />
-		public int               SampleCount => SkiaApi.sk_graphite_texture_info_get_sample_count (Handle);
+		public int SampleCount {
+			get {
+				var result = SkiaApi.sk_graphite_texture_info_get_sample_count (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
+
 		/// <summary>Gets a value indicating whether the texture has mipmaps.</summary>
 		/// <value><see langword="true" /> if the texture has mipmaps; otherwise, <see langword="false" />.</value>
 		/// <remarks />
-		public bool              Mipmapped   => SkiaApi.sk_graphite_texture_info_get_mipmapped (Handle);
+		public bool Mipmapped {
+			get {
+				var result = SkiaApi.sk_graphite_texture_info_get_mipmapped (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 	}
 }

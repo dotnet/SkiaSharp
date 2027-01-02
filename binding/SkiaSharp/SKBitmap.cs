@@ -129,6 +129,7 @@ namespace SkiaSharp
 		{
 			var cinfo = SKImageInfoNative.FromManaged (ref info);
 			var result = SkiaApi.sk_bitmap_try_alloc_pixels (Handle, &cinfo, (IntPtr)rowBytes);
+			GC.KeepAlive (info.ColorSpace);
 			GC.KeepAlive (this);
 			return result;
 		}
@@ -142,6 +143,7 @@ namespace SkiaSharp
 		{
 			var cinfo = SKImageInfoNative.FromManaged (ref info);
 			var result = SkiaApi.sk_bitmap_try_alloc_pixels_with_flags (Handle, &cinfo, (uint)flags);
+			GC.KeepAlive (info.ColorSpace);
 			GC.KeepAlive (this);
 			return result;
 		}
@@ -983,6 +985,7 @@ namespace SkiaSharp
 			DelegateProxies.Create (del, out _, out var ctx);
 			var proxy = del is not null ? DelegateProxies.SKBitmapReleaseProxy : null;
 			var result = SkiaApi.sk_bitmap_install_pixels (Handle, &cinfo, (void*)pixels, (IntPtr)rowBytes, proxy, (void*)ctx);
+			GC.KeepAlive (info.ColorSpace);
 			GC.KeepAlive (this);
 			return result;
 		}

@@ -54,14 +54,24 @@ namespace SkiaSharp
 		/// <summary>Gets the flags.</summary>
 		/// <value>The surface property flags.</value>
 		/// <remarks />
-		public SKSurfacePropsFlags Flags =>
-			(SKSurfacePropsFlags)SkiaApi.sk_surfaceprops_get_flags (Handle);
+		public SKSurfacePropsFlags Flags {
+			get {
+				var result = (SKSurfacePropsFlags)SkiaApi.sk_surfaceprops_get_flags (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 
 		/// <summary>Gets the LCD geometry of each pixel on the surface.</summary>
 		/// <value>The LCD geometry of each pixel on the surface.</value>
 		/// <remarks />
-		public SKPixelGeometry PixelGeometry =>
-			SkiaApi.sk_surfaceprops_get_pixel_geometry (Handle);
+		public SKPixelGeometry PixelGeometry {
+			get {
+				var result = SkiaApi.sk_surfaceprops_get_pixel_geometry (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 
 		/// <summary>Gets a value indicating whether the surface should use device independent fonts.</summary>
 		/// <value><see langword="true" /> if the surface should use device independent fonts; otherwise, <see langword="false" />.</value>

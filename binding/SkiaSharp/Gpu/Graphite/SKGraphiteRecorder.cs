@@ -58,14 +58,24 @@ namespace SkiaSharp
 		/// <summary>Gets the graphics backend that this recorder uses.</summary>
 		/// <value>One of the enumeration values that indicates the backend.</value>
 		/// <remarks />
-		public SKGraphiteBackend Backend =>
-			SkiaApi.sk_graphite_recorder_get_backend (Handle);
+		public SKGraphiteBackend Backend {
+			get {
+				var result = SkiaApi.sk_graphite_recorder_get_backend (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 
 		/// <summary>Gets the maximum texture dimension supported by the recorder's backend, in pixels.</summary>
 		/// <value>The maximum texture size, in pixels.</value>
 		/// <remarks />
-		public int MaxTextureSize =>
-			SkiaApi.sk_graphite_recorder_get_max_texture_size (Handle);
+		public int MaxTextureSize {
+			get {
+				var result = SkiaApi.sk_graphite_recorder_get_max_texture_size (Handle);
+				GC.KeepAlive (this);
+				return result;
+			}
+		}
 
 		/// <summary>Captures the commands recorded so far into a new recording and resets the recorder for further recording.</summary>
 		/// <returns>A new <see cref="T:SkiaSharp.SKGraphiteRecording" />, or <see langword="null" /> if there was nothing to record.</returns>
@@ -73,6 +83,7 @@ namespace SkiaSharp
 		public SKGraphiteRecording Snap ()
 		{
 			IntPtr handle = SkiaApi.sk_graphite_recorder_snap (Handle);
+			GC.KeepAlive (this);
 			return handle == IntPtr.Zero ? null : new SKGraphiteRecording (handle, true);
 		}
 
@@ -91,6 +102,8 @@ namespace SkiaSharp
 			if (height <= 0)
 				throw new ArgumentOutOfRangeException (nameof (height), height, "Must be positive.");
 			IntPtr handle = SkiaApi.sk_graphite_recorder_create_backend_texture (Handle, width, height, info.Handle);
+			GC.KeepAlive (info);
+			GC.KeepAlive (this);
 			return handle == IntPtr.Zero ? null : new SKGraphiteBackendTexture (handle, true);
 		}
 
@@ -102,6 +115,8 @@ namespace SkiaSharp
 			if (backendTexture == null)
 				throw new ArgumentNullException (nameof (backendTexture));
 			SkiaApi.sk_graphite_recorder_delete_backend_texture (Handle, backendTexture.Handle);
+			GC.KeepAlive (backendTexture);
+			GC.KeepAlive (this);
 		}
 	}
 }
